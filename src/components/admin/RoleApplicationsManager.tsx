@@ -18,6 +18,7 @@ interface RoleApplication {
   pengalaman: string | null;
   ketersediaan: string | null;
   portofolio_url: string | null;
+  answers_json?: string | null;
   status: "diproses" | "diterima" | "ditolak";
   feedback: string | null;
   reviewed_by: string | null;
@@ -469,23 +470,71 @@ export default function RoleApplicationsManager() {
               <div>
                 <strong>Divisi:</strong> {selected.divisi || "-"}
               </div>
-              <div>
-                <strong>Alasan / Motivasi:</strong>
-                <div style={{ color: "var(--cv-text-mute)", marginTop: 2 }}>{selected.alasan}</div>
-              </div>
-              {selected.pengalaman && (
-                <div>
-                  <strong>Pengalaman:</strong>
-                  <div style={{ color: "var(--cv-text-mute)", marginTop: 2 }}>
-                    {selected.pengalaman}
-                  </div>
-                </div>
-              )}
-              {selected.ketersediaan && (
-                <div>
-                  <strong>Ketersediaan:</strong> {selected.ketersediaan}
-                </div>
-              )}
+              {(() => {
+                let parsed: { umum?: { question: string; answer: string }[]; khusus?: { question: string; answer: string }[] } | null = null;
+                if (selected.answers_json) {
+                  try {
+                    parsed = typeof selected.answers_json === "string" ? JSON.parse(selected.answers_json) : selected.answers_json;
+                  } catch {}
+                }
+                if (parsed && (parsed.umum?.length || parsed.khusus?.length)) {
+                  return (
+                    <>
+                      {parsed.umum && parsed.umum.length > 0 && (
+                        <div style={{ marginTop: 6 }}>
+                          <div style={{ fontWeight: 800, color: "var(--cv-orange)", marginBottom: 6 }}>
+                            A. Pertanyaan Umum
+                          </div>
+                          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                            {parsed.umum.map((qa, i) => (
+                              <div key={i} style={{ padding: "8px 10px", borderRadius: 8, background: "rgba(0,0,0,0.22)" }}>
+                                <div style={{ fontWeight: 700, fontSize: 12 }}>{i + 1}. {qa.question}</div>
+                                <div style={{ color: "var(--cv-text-mute)", marginTop: 3, whiteSpace: "pre-wrap" }}>{qa.answer || "-"}</div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                      {parsed.khusus && parsed.khusus.length > 0 && (
+                        <div style={{ marginTop: 8 }}>
+                          <div style={{ fontWeight: 800, color: "var(--cv-orange)", marginBottom: 6 }}>
+                            B. Pertanyaan Khusus ({selected.divisi || "Divisi"})
+                          </div>
+                          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                            {parsed.khusus.map((qa, i) => (
+                              <div key={i} style={{ padding: "8px 10px", borderRadius: 8, background: "rgba(0,0,0,0.22)" }}>
+                                <div style={{ fontWeight: 700, fontSize: 12 }}>{i + 1}. {qa.question}</div>
+                                <div style={{ color: "var(--cv-text-mute)", marginTop: 3, whiteSpace: "pre-wrap" }}>{qa.answer || "-"}</div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </>
+                  );
+                }
+                return (
+                  <>
+                    <div>
+                      <strong>Alasan / Motivasi:</strong>
+                      <div style={{ color: "var(--cv-text-mute)", marginTop: 2 }}>{selected.alasan}</div>
+                    </div>
+                    {selected.pengalaman && (
+                      <div>
+                        <strong>Pengalaman:</strong>
+                        <div style={{ color: "var(--cv-text-mute)", marginTop: 2 }}>
+                          {selected.pengalaman}
+                        </div>
+                      </div>
+                    )}
+                    {selected.ketersediaan && (
+                      <div>
+                        <strong>Ketersediaan:</strong> {selected.ketersediaan}
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
               {selected.portofolio_url && (
                 <div>
                   <strong>Portofolio:</strong>{" "}

@@ -20,6 +20,7 @@ export interface RoleApplication {
   pengalaman: string | null;
   ketersediaan: string | null;
   portofolio_url: string | null;
+  answers_json?: string | null;
   status: RoleApplicationStatus;
   feedback: string | null;
   reviewed_by: string | null;
@@ -47,6 +48,7 @@ export async function ensureRoleApplicationsTable(): Promise<void> {
       \`pengalaman\` TEXT NULL,
       \`ketersediaan\` VARCHAR(255) NULL,
       \`portofolio_url\` VARCHAR(500) NULL,
+      \`answers_json\` LONGTEXT NULL,
       \`status\` ENUM('diproses', 'diterima', 'ditolak') NOT NULL DEFAULT 'diproses',
       \`feedback\` TEXT NULL,
       \`reviewed_by\` VARCHAR(100) NULL,
@@ -58,6 +60,11 @@ export async function ensureRoleApplicationsTable(): Promise<void> {
       INDEX \`idx_role_app_type\` (\`role_type\`)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
   `);
+
+  // Ensure answers_json exists on older tables
+  try {
+    await query("ALTER TABLE `role_applications` ADD COLUMN `answers_json` LONGTEXT NULL AFTER `portofolio_url`");
+  } catch {}
 
   tableInitialized = true;
 }

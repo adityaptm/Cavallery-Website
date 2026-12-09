@@ -74,6 +74,11 @@ export async function POST(req: NextRequest) {
     const pengalaman = body.pengalaman ? String(body.pengalaman).trim() : null;
     const ketersediaan = body.ketersediaan ? String(body.ketersediaan).trim().slice(0, 255) : null;
     const portofolioUrl = body.portofolio_url ? String(body.portofolio_url).trim().slice(0, 500) : null;
+    const answersJson = body.answers_json
+      ? typeof body.answers_json === "string"
+        ? body.answers_json
+        : JSON.stringify(body.answers_json)
+      : null;
 
     if (roleType !== "admin" && roleType !== "volunteer") {
       return NextResponse.json(
@@ -124,8 +129,8 @@ export async function POST(req: NextRequest) {
 
     const result: any = await query(
       `INSERT INTO \`role_applications\`
-       (\`anggota_id\`, \`no_anggota\`, \`nama_anggota\`, \`id_line\`, \`discord\`, \`kontak_platform\`, \`kontak_id\`, \`role_type\`, \`divisi\`, \`alasan\`, \`pengalaman\`, \`ketersediaan\`, \`portofolio_url\`, \`status\`)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'diproses')`,
+       (\`anggota_id\`, \`no_anggota\`, \`nama_anggota\`, \`id_line\`, \`discord\`, \`kontak_platform\`, \`kontak_id\`, \`role_type\`, \`divisi\`, \`alasan\`, \`pengalaman\`, \`ketersediaan\`, \`portofolio_url\`, \`answers_json\`, \`status\`)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'diproses')`,
       [
         session.id,
         noAnggota,
@@ -140,6 +145,7 @@ export async function POST(req: NextRequest) {
         pengalaman,
         ketersediaan,
         portofolioUrl,
+        answersJson,
       ]
     );
 

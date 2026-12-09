@@ -1,5 +1,6 @@
 import { query, isMySqlConfigured } from "@/lib/mysql";
 import getPool from "@/lib/mysql";
+import { OPREC_GENERAL_QUESTIONS, OPREC_ADMIN_DIVISIONS } from "@/lib/oprecAdminQuestions";
 
 export type QuestionType =
   | "text"
@@ -175,6 +176,87 @@ export async function ensureDynamicRecruitmentTables(): Promise<void> {
         CONSTRAINT \`fk_rec_answers_sub\` FOREIGN KEY (\`submission_id\`) REFERENCES \`recruitment_submissions\` (\`id\`) ON DELETE CASCADE
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
     `);
+
+    // 5. Sinkronisasi pertanyaan oprec admin Cavallery (nonaktifkan pertanyaan lama tanpa menghapus)
+    try {
+      const adminRecs = await query<any[]>(
+        "SELECT id FROM `recruitments` WHERE `role_id` = 'admin'"
+      );
+      if (adminRecs && adminRecs.length > 0) {
+        for (const rec of adminRecs) {
+          const existingNew = await query<any[]>(
+            "SELECT COUNT(*) AS c FROM `recruitment_questions` WHERE `recruitment_id` = ? AND `field_key` LIKE 'oprec26_%'",
+            [rec.id]
+          );
+          if (!existingNew || Number(existingNew[0]?.c || 0) === 0) {
+            // Nonaktifkan pertanyaan lama tanpa menghapus
+            await query(
+              "UPDATE `recruitment_questions` SET `is_active` = 0 WHERE `recruitment_id` = ?",
+              [rec.id]
+            );
+
+            let sortOrder = 1;
+            // A. Pertanyaan Umum
+            for (const q of OPREC_GENERAL_QUESTIONS) {
+              await query(
+                `INSERT INTO \`recruitment_questions\`
+                 (\`recruitment_id\`, \`label\`, \`field_key\`, \`type\`, \`placeholder\`, \`help_text\`, \`is_required\`, \`sort_order\`, \`is_active\`)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)
+                 ON DUPLICATE KEY UPDATE \`is_active\` = 1`,
+                [
+                  rec.id,
+                  q.label.slice(0, 255),
+                  q.field_key,
+                  q.type,
+                  q.placeholder || null,
+                  "Bagian A: Pertanyaan Umum (Wajib untuk semua pendaftar)",
+                  q.is_required ? 1 : 0,
+                  sortOrder++,
+                ]
+              );
+            }
+
+            // Pilihan Divisi Admin
+            await query(
+              `INSERT INTO \`recruitment_questions\`
+               (\`recruitment_id\`, \`label\`, \`field_key\`, \`type\`, \`placeholder\`, \`help_text\`, \`is_required\`, \`options\`, \`sort_order\`, \`is_active\`)
+               VALUES (?, ?, 'oprec26_divisi', 'select', NULL, ?, 1, ?, ?, 1)
+               ON DUPLICATE KEY UPDATE \`is_active\` = 1`,
+              [
+                rec.id,
+                "Pilih Divisi Admin yang Kamu Lamar",
+                "Pilih salah satu divisi, lalu isi pertanyaan khusus divisi tersebut di bawah.",
+                JSON.stringify(OPREC_ADMIN_DIVISIONS.map((d) => d.label)),
+                sortOrder++,
+              ]
+            );
+
+            // B. Pertanyaan Khusus per Divisi
+            for (const div of OPREC_ADMIN_DIVISIONS) {
+              for (const q of div.questions) {
+                await query(
+                  `INSERT INTO \`recruitment_questions\`
+                   (\`recruitment_id\`, \`label\`, \`field_key\`, \`type\`, \`placeholder\`, \`help_text\`, \`is_required\`, \`sort_order\`, \`is_active\`)
+                   VALUES (?, ?, ?, ?, ?, ?, 0, ?, 1)
+                   ON DUPLICATE KEY UPDATE \`is_active\` = 1`,
+                  [
+                    rec.id,
+                    q.label.slice(0, 255),
+                    q.field_key,
+                    q.type,
+                    q.placeholder || null,
+                    `Bagian B — Khusus Divisi: ${div.label} (Isi jika memilih divisi ini)`,
+                    sortOrder++,
+                  ]
+                );
+              }
+            }
+          }
+        }
+      }
+    } catch (syncErr: any) {
+      console.warn("[ensureDynamicRecruitmentTables] Oprec sync notice:", syncErr?.message);
+    }
 
     tablesEnsured = true;
   } catch (err: any) {

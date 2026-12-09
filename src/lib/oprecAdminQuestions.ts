@@ -1,0 +1,262 @@
+export interface OprecQuestionItem {
+  field_key: string;
+  label: string;
+  type: "textarea" | "text" | "select" | "url";
+  placeholder?: string;
+  is_required: boolean;
+}
+
+export interface OprecDivisionSpec {
+  id: string;
+  label: string;
+  shortDesc: string;
+  questions: OprecQuestionItem[];
+}
+
+export const OPREC_GENERAL_QUESTIONS: OprecQuestionItem[] = [
+  {
+    field_key: "oprec26_umum_motivasi",
+    label: "Apa alasan dan motivasi kamu ingin bergabung menjadi bagian dari admin Cavallery?",
+    type: "textarea",
+    placeholder: "Ceritakan alasan dan motivasi kamu...",
+    is_required: true,
+  },
+  {
+    field_key: "oprec26_umum_pengalaman_fanbase",
+    label: "Apakah sebelumnya kamu pernah ikut dalam bagian menjadi admin di fanbase lain?",
+    type: "textarea",
+    placeholder: "Jika pernah, sebutkan fanbase dan peranmu. Jika belum, tulis 'Belum pernah'.",
+    is_required: true,
+  },
+  {
+    field_key: "oprec26_umum_tanggung_jawab",
+    label: "Menurut kamu, apa saja tanggung jawab yang harus dimiliki oleh seorang admin fanbase?",
+    type: "textarea",
+    placeholder: "Jelaskan pandangan kamu tentang tanggung jawab admin fanbase...",
+    is_required: true,
+  },
+  {
+    field_key: "oprec26_umum_bagi_waktu",
+    label: "Bagaimana cara kamu membagi waktu antara kesibukan pribadi dengan tanggung jawab di Cavallery?",
+    type: "textarea",
+    placeholder: "Ceritakan cara kamu mengatur waktu...",
+    is_required: true,
+  },
+  {
+    field_key: "oprec26_umum_kontribusi",
+    label: "Menurut kamu, apa yang bisa kamu berikan atau kontribusikan untuk Cavallery ke depannya?",
+    type: "textarea",
+    placeholder: "Jelaskan kontribusi yang ingin kamu berikan...",
+    is_required: true,
+  },
+];
+
+export const OPREC_ADMIN_DIVISIONS: OprecDivisionSpec[] = [
+  {
+    id: "Koordinator Lapangan (Korlap)",
+    label: "Koordinator Lapangan (Korlap)",
+    shortDesc: "Mengkoordinasi kegiatan offline, project fanbase, dan kebutuhan lapangan.",
+    questions: [
+      {
+        field_key: "oprec26_korlap_alasan",
+        label: "Apa alasan kamu tertarik untuk menjadi Korlap Cavallery?",
+        type: "textarea",
+        is_required: true,
+      },
+      {
+        field_key: "oprec26_korlap_pengalaman",
+        label: "Apakah kamu pernah menjadi koordinator atau ikut mengurus suatu acara sebelumnya? Kalau pernah, boleh ceritakan sedikit.",
+        type: "textarea",
+        is_required: true,
+      },
+      {
+        field_key: "oprec26_korlap_perhatian",
+        label: "Menurut kamu, apa saja yang perlu diperhatikan ketika mengurus sebuah project atau kegiatan fanbase?",
+        type: "textarea",
+        is_required: true,
+      },
+      {
+        field_key: "oprec26_korlap_kesiapan",
+        label: "Seberapa siap kamu untuk terlibat langsung dalam kegiatan offline Cavallery, termasuk ketika membutuhkan waktu dan tenaga lebih?",
+        type: "textarea",
+        is_required: true,
+      },
+    ],
+  },
+  {
+    id: "Social Media (Content Planner)",
+    label: "Social Media (Content Planner)",
+    shortDesc: "Merencanakan konten, menjaga keaktifan akun, dan mengikuti tren media sosial.",
+    questions: [
+      {
+        field_key: "oprec26_socmed_alasan",
+        label: "Apa alasan kamu tertarik menjadi bagian dari tim Social Media Cavallery?",
+        type: "textarea",
+        is_required: true,
+      },
+      {
+        field_key: "oprec26_socmed_pengalaman",
+        label: "Apakah kamu pernah mengelola akun sosial media sebelumnya? Kalau pernah, boleh ceritakan sedikit.",
+        type: "textarea",
+        is_required: true,
+      },
+      {
+        field_key: "oprec26_socmed_identitas",
+        label: "Menurut kamu, konten seperti apa yang cocok dengan karakter dan identitas Cavallery?",
+        type: "textarea",
+        is_required: true,
+      },
+      {
+        field_key: "oprec26_socmed_ide_tren",
+        label: "Bagaimana cara kamu mencari ide dan memanfaatkan tren agar konten Cavallery tetap menarik dan relevan?",
+        type: "textarea",
+        is_required: true,
+      },
+      {
+        field_key: "oprec26_socmed_engagement",
+        label: "Kalau engagement konten sedang menurun atau akun mulai kurang aktif, apa yang akan kamu lakukan untuk mengatasinya?",
+        type: "textarea",
+        is_required: true,
+      },
+    ],
+  },
+  {
+    id: "Designer",
+    label: "Designer",
+    shortDesc: "Membuat desain grafis, poster, dan aset visual resmi Cavallery.",
+    questions: [
+      {
+        field_key: "oprec26_design_alasan",
+        label: "Apa alasan kamu tertarik menjadi Designer Cavallery?",
+        type: "textarea",
+        is_required: true,
+      },
+      {
+        field_key: "oprec26_design_pengalaman",
+        label: "Apakah kamu punya pengalaman di bidang desain grafis? Kalau ada, boleh ceritakan atau lampirkan hasil desain yang pernah kamu buat.",
+        type: "textarea",
+        is_required: true,
+      },
+      {
+        field_key: "oprec26_design_tools",
+        label: "Tools atau aplikasi desain apa saja yang biasa kamu gunakan?",
+        type: "text",
+        placeholder: "Contoh: Photoshop, Illustrator, Figma, Canva, dll.",
+        is_required: true,
+      },
+      {
+        field_key: "oprec26_design_brief",
+        label: "Kalau diberikan brief atau referensi desain, bagaimana cara kamu mengembangkannya agar sesuai dengan identitas visual Cavallery?",
+        type: "textarea",
+        is_required: true,
+      },
+      {
+        field_key: "oprec26_design_waktu_revisi",
+        label: "Bagaimana cara kamu mengatur waktu pengerjaan dan menyikapi revisi dari admin lainnya?",
+        type: "textarea",
+        is_required: true,
+      },
+    ],
+  },
+  {
+    id: "Designer Esport",
+    label: "Designer Esport",
+    shortDesc: "Membuat poster pertandingan, roster, player card, dan aset visual tim esport.",
+    questions: [
+      {
+        field_key: "oprec26_desport_alasan",
+        label: "Apa alasan kamu tertarik menjadi Designer Esport Cavallery?",
+        type: "textarea",
+        is_required: true,
+      },
+      {
+        field_key: "oprec26_desport_pengalaman",
+        label: "Apakah kamu punya pengalaman di bidang desain grafis? Kalau ada, boleh ceritakan atau lampirkan hasil desain yang pernah kamu buat.",
+        type: "textarea",
+        is_required: true,
+      },
+      {
+        field_key: "oprec26_desport_tools",
+        label: "Tools atau aplikasi desain apa saja yang biasa kamu gunakan?",
+        type: "text",
+        placeholder: "Contoh: Photoshop, Illustrator, Figma, After Effects, dll.",
+        is_required: true,
+      },
+      {
+        field_key: "oprec26_desport_kenal_esport",
+        label: "Seberapa jauh kamu mengenal dunia esport, dan apakah kamu pernah membuat desain seperti poster pertandingan, roster, player card, atau poster turnamen?",
+        type: "textarea",
+        is_required: true,
+      },
+      {
+        field_key: "oprec26_desport_aset_visual",
+        label: "Kalau diminta membuat aset visual untuk tim esport Cavallery, bagaimana cara kamu membuat desain yang menarik, punya nuansa kompetitif, dan tetap memiliki identitas Cavallery?",
+        type: "textarea",
+        is_required: true,
+      },
+    ],
+  },
+  {
+    id: "Admin Esport",
+    label: "Admin Esport",
+    shortDesc: "Mengelola tim, komunitas, mabar, dan turnamen esport Cavallery.",
+    questions: [
+      {
+        field_key: "oprec26_aesport_alasan",
+        label: "Apa alasan kamu tertarik menjadi Admin Esport Cavallery?",
+        type: "textarea",
+        is_required: true,
+      },
+      {
+        field_key: "oprec26_aesport_kenal_game",
+        label: "Seberapa jauh kamu mengenal dunia esport (dalam ruang lingkup fanbase)? Game apa saja yang biasa kamu mainkan atau ikuti perkembangannya?",
+        type: "textarea",
+        is_required: true,
+      },
+      {
+        field_key: "oprec26_aesport_pengalaman",
+        label: "Apakah kamu pernah ikut komunitas esport, mengurus tim game, atau terlibat dalam turnamen sebelumnya?",
+        type: "textarea",
+        is_required: true,
+      },
+      {
+        field_key: "oprec26_aesport_perkembangan",
+        label: "Menurut kamu, apa yang bisa dilakukan agar tim esport Cavallery semakin aktif dan berkembang?",
+        type: "textarea",
+        is_required: true,
+      },
+    ],
+  },
+  {
+    id: "Video Editor",
+    label: "Video Editor",
+    shortDesc: "Mengedit konten video TikTok, Instagram Reels, dan dokumentasi Cavallery.",
+    questions: [
+      {
+        field_key: "oprec26_video_alasan",
+        label: "Apa alasan kamu tertarik menjadi Video Editor Cavallery?",
+        type: "textarea",
+        is_required: true,
+      },
+      {
+        field_key: "oprec26_video_pengalaman",
+        label: "Apakah kamu pernah mengedit video untuk kebutuhan media sosial atau keperluan lainnya? Kalau pernah, boleh ceritakan atau lampirkan hasil editing mu.",
+        type: "textarea",
+        is_required: true,
+      },
+      {
+        field_key: "oprec26_video_software",
+        label: "Aplikasi atau software editing apa yang biasa kamu gunakan?",
+        type: "text",
+        placeholder: "Contoh: CapCut, Premiere Pro, After Effects, DaVinci Resolve, dll.",
+        is_required: true,
+      },
+      {
+        field_key: "oprec26_video_menarik",
+        label: "Menurut kamu, apa yang membuat sebuah video menarik untuk ditonton, khususnya untuk konten TikTok dan Instagram Reels?",
+        type: "textarea",
+        is_required: true,
+      },
+    ],
+  },
+];
