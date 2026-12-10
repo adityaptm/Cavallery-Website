@@ -59,8 +59,8 @@ export default function JoinPage() {
   const loadActiveRecruitments = useCallback(async () => {
     setLoading(true);
     try {
-      // 1. Coba ambil dari endpoint active recruitments
-      const res = await fetch("/api/recruitment/active?t=" + Date.now());
+      // 1. Coba ambil dari endpoint active recruitments (termasuk yang statusnya ditutup)
+      const res = await fetch("/api/recruitment/active?include_closed=1&t=" + Date.now());
       if (res.ok) {
         const json = await res.json();
         if (json.success && Array.isArray(json.data) && json.data.length > 0) {

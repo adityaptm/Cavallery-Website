@@ -22,6 +22,7 @@ export default function GameFrame({ src, title, slug = "anterine-ke-theater", sh
   const [deviceId, setDeviceId] = useState<string>("");
   const [hasStarted, setHasStarted] = useState<boolean>(false);
   const [startTime, setStartTime] = useState<number>(0);
+  const hasLoggedPlayRef = useRef<boolean>(false);
 
   // Result Modal State
   const [gameOverResult, setGameOverResult] = useState<{
@@ -55,6 +56,23 @@ export default function GameFrame({ src, title, slug = "anterine-ke-theater", sh
     setHasStarted(true);
     setStartTime(Date.now());
   };
+
+  // Catat setiap kali game dibuka / dimainkan ke database MySQL
+  useEffect(() => {
+    if (!hasStarted || hasLoggedPlayRef.current) return;
+    hasLoggedPlayRef.current = true;
+
+    const devId = deviceId || (typeof window !== "undefined" ? getOrCreateDeviceId() : "");
+    fetch("/api/games/play", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        game_slug: slug,
+        player_name: playerName || "Tamu",
+        device_id: devId,
+      }),
+    }).catch(() => {});
+  }, [hasStarted, slug, playerName, deviceId]);
 
   const getAvailableHeight = () => {
     if (wrapperRef.current) {
@@ -101,6 +119,7 @@ export default function GameFrame({ src, title, slug = "anterine-ke-theater", sh
   const handlePlayAgain = () => {
     setGameOverResult(null);
     setStartTime(Date.now());
+    hasLoggedPlayRef.current = false;
     // Reload iframe to restart game
     if (iframeRef.current) {
       iframeRef.current.src = src;

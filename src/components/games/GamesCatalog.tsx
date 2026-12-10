@@ -107,6 +107,18 @@ const CATEGORIES = ["Semua", "Arcade", "Adventure", "Survival", "Fun", "Fashion"
 export default function GamesCatalog() {
   const [selectedCategory, setSelectedCategory] = useState<string>("Semua");
   const [personalBests, setPersonalBests] = useState<Record<string, number>>({});
+  const [customBanners, setCustomBanners] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    fetch("/api/games/banners?_t=" + Date.now())
+      .then((res) => res.json())
+      .then((json) => {
+        if (json.success && json.data) {
+          setCustomBanners(json.data);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     try {
@@ -208,15 +220,16 @@ export default function GamesCatalog() {
                 {/* 16:9 Thumbnail Poster Container */}
                 <div className={styles.posterContainer}>
                   <Image
-                    src={game.thumbnail}
+                    src={customBanners[game.slug] || game.thumbnail}
                     alt={game.title}
                     width={480}
                     height={270}
+                    unoptimized
                     loading="lazy"
                     className={styles.posterImg}
                     style={{
-                      objectFit: game.slug === "love-erine-meter" ? "contain" : "cover",
-                      padding: game.slug === "love-erine-meter" ? "20px" : "0",
+                      objectFit: game.slug === "love-erine-meter" && !customBanners[game.slug] ? "contain" : "cover",
+                      padding: game.slug === "love-erine-meter" && !customBanners[game.slug] ? "20px" : "0",
                     }}
                   />
                   <div className={styles.posterOverlay} />

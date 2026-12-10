@@ -7,6 +7,7 @@ import LineChatManager from "@/components/admin/LineChatManager";
 import AdminPassionBackground from "@/components/admin/AdminPassionBackground";
 import RecruitmentAdminManager from "@/components/admin/RecruitmentAdminManager";
 import RoleApplicationsManager from "@/components/admin/RoleApplicationsManager";
+import GameBannersManager from "@/components/admin/GameBannersManager";
 
 const api = (path: string) => (path.startsWith("/api") ? path : `/api${path}`);
 
@@ -23,7 +24,7 @@ const DISCORD_API = "/api/discord";
 type Section =
   | "dashboard" | "recruitment" | "roleapplications" | "esport"    | "news"     | "timeline" | "gallery"
   | "setlists"  | "stats"       | "youtube"  | "funfacts"
-  | "kabesha"   | "media"       | "discord"  | "journal"
+  | "kabesha"   | "media"       | "gamebanners" | "discord"  | "journal"
   | "bot"       | "botmedia"    | "linechat"   | "tickets"  | "calendar" | "updates" 
   | "vcschedule"| "abouterine"  | "anggotakota" | "merch" | "invitations" | "fanart" | "twoshot" | "dengerine"
   | "users"     | "trash"       | "activitylogs"| "loginlogs"   | "visitorlocations";
@@ -11043,6 +11044,7 @@ const navGroups: NavGroup[] = [
       { key: "gallery",     icon: "bx-image-alt",    label: "Gallery"     },
       { key: "youtube",     icon: "bxl-youtube",     label: "YouTube"     },
       { key: "media",       icon: "bx-folder-open",  label: "Media"       },
+      { key: "gamebanners", icon: "bx-joystick",     label: "Banner Game" },
       { key: "updates",     icon: "bx-refresh",      label: "Updates"     },
     ],
   },
@@ -11312,6 +11314,7 @@ export default function AdminPage() {
             : active === "esport"     ? <EsportManager />
             : active === "invitations"? <InvitationsManager />
             : active === "media"      ? <MediaManager />
+            : active === "gamebanners"? <AdminErrorBoundary moduleName="Media Banner Game"><GameBannersManager /></AdminErrorBoundary>
             : active === "discord"    ? <DiscordManager />
             : active === "journal"    ? <JournalManager />
             : active === "bot"        ? <BotManager onNavigate={navigate} />

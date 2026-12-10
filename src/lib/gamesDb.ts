@@ -164,6 +164,7 @@ export async function savePlayerScore(sub: ScoreSubmission): Promise<{ success: 
   // 1. Coba simpan ke MySQL Hostinger
   if (isMySqlConfigured()) {
     try {
+      await ensureGamesTables();
       const res = await query<any>(
         `INSERT INTO game_scores (game_slug, player_name, device_id, score, duration_seconds) 
          VALUES (?, ?, ?, ?, ?)`,
@@ -445,4 +446,186 @@ export async function getPlayerRank(game_slug: string, device_id: string): Promi
     total_players: bestMap.size,
     best_score: myScore,
   };
+}
+
+// ─────────────────────────────────────────────────────────────
+// GAME PLAY TRACKING & GAME BANNERS
+// ─────────────────────────────────────────────────────────────
+
+export const ALL_GAMES_META = [
+  {
+    slug: "anterine-ke-theater",
+    title: "Game Anterine Ke Theater",
+    category: "Adventure",
+    defaultBanner: "/play/anterine-ke-theater/assets/images/Logo.png",
+  },
+  {
+    slug: "grasshopper-collector",
+    title: "Game Belalang Yang Membangkang",
+    category: "Arcade",
+    defaultBanner: "/play/assets/grasshopper-collector_belalang.png",
+  },
+  {
+    slug: "jumping-adventure",
+    title: "Game Bibir Yang Telah Dicuri",
+    category: "Adventure",
+    defaultBanner: "/play/assets/jumping-adventure-github_bibir_1.png",
+  },
+  {
+    slug: "zombie-escape",
+    title: "Game Erine In Etherland",
+    category: "Survival",
+    defaultBanner: "/play/assets/zombie-escape_castle.png",
+  },
+  {
+    slug: "dress-up-erine",
+    title: "Game DressUp Erine",
+    category: "Fashion",
+    defaultBanner: "/games/dress-up-erine/asset/outfit-(1).png",
+  },
+  {
+    slug: "love-erine-meter",
+    title: "Love Erine Meter",
+    category: "Fun",
+    defaultBanner: "/images/cava-logo-round.png",
+  },
+] as const;
+
+let gamesTablesEnsured = false;
+
+export async function ensureGamesTables(): Promise<void> {
+  if (!isMySqlConfigured() || gamesTablesEnsured) return;
+
+  try {
+    await query(`
+      CREATE TABLE IF NOT EXISTS \`game_scores\` (
+        \`id\` INT AUTO_INCREMENT PRIMARY KEY,
+        \`game_slug\` VARCHAR(100) NOT NULL,
+        \`player_name\` VARCHAR(100) NOT NULL,
+        \`device_id\` VARCHAR(120) NOT NULL,
+        \`score\` INT NOT NULL DEFAULT 0,
+        \`duration_seconds\` INT NOT NULL DEFAULT 0,
+        \`created_at\` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        INDEX \`idx_gs_slug_score\` (\`game_slug\`, \`score\`),
+        INDEX \`idx_gs_device\` (\`device_id\`)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    `);
+
+    await query(`
+      CREATE TABLE IF NOT EXISTS \`game_plays\` (
+        \`id\` INT AUTO_INCREMENT PRIMARY KEY,
+        \`game_slug\` VARCHAR(100) NOT NULL,
+        \`player_name\` VARCHAR(100) NULL,
+        \`device_id\` VARCHAR(120) NULL,
+        \`ip_address\` VARCHAR(64) NULL,
+        \`user_agent\` VARCHAR(255) NULL,
+        \`played_at\` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        INDEX \`idx_gp_slug\` (\`game_slug\`),
+        INDEX \`idx_gp_played_at\` (\`played_at\`)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    `);
+
+    await query(`
+      CREATE TABLE IF NOT EXISTS \`game_banners\` (
+        \`game_slug\` VARCHAR(100) PRIMARY KEY,
+        \`banner_url\` VARCHAR(500) NOT NULL,
+        \`updated_by\` VARCHAR(100) NULL,
+        \`updated_at\` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    `);
+
+    gamesTablesEnsured = true;
+  } catch (err: any) {
+    console.warn("[ensureGamesTables] notice:", err?.message);
+  }
+}
+
+export async function recordGamePlay(params: {
+  game_slug: string;
+  player_name?: string;
+  device_id?: string;
+  ip_address?: string;
+  user_agent?: string;
+}): Promise<{ success: boolean; id?: number }> {
+  if (!isMySqlConfigured()) {
+    return { success: false };
+  }
+
+  await ensureGamesTables();
+  const res = await query<any>(
+    `INSERT INTO \`game_plays\` (\`game_slug\`, \`player_name\`, \`device_id\`, \`ip_address\`, \`user_agent\`)
+     VALUES (?, ?, ?, ?, ?)`,
+    [
+      params.game_slug.slice(0, 100),
+      (params.player_name || "Tamu").slice(0, 100),
+      (params.device_id || "").slice(0, 120) || null,
+      (params.ip_address || "").slice(0, 64) || null,
+      (params.user_agent || "").slice(0, 255) || null,
+    ]
+  );
+
+  return { success: true, id: res?.insertId };
+}
+
+export async function getGamePlayCounts(): Promise<Record<string, number>> {
+  const counts: Record<string, number> = {};
+  if (!isMySqlConfigured()) return counts;
+
+  try {
+    await ensureGamesTables();
+    const rows = await query<any[]>(
+      "SELECT `game_slug`, COUNT(*) AS total FROM `game_plays` GROUP BY `game_slug`"
+    );
+    for (const r of rows || []) {
+      counts[r.game_slug] = Number(r.total || 0);
+    }
+  } catch (err: any) {
+    console.warn("[getGamePlayCounts] error:", err?.message);
+  }
+  return counts;
+}
+
+export async function getGameBanners(): Promise<Record<string, string>> {
+  const map: Record<string, string> = {};
+  for (const g of ALL_GAMES_META) {
+    map[g.slug] = g.defaultBanner;
+  }
+
+  if (!isMySqlConfigured()) return map;
+
+  try {
+    await ensureGamesTables();
+    const rows = await query<any[]>("SELECT `game_slug`, `banner_url` FROM `game_banners`");
+    for (const r of rows || []) {
+      if (r.game_slug && r.banner_url) {
+        map[r.game_slug] = r.banner_url;
+      }
+    }
+  } catch (err: any) {
+    console.warn("[getGameBanners] error:", err?.message);
+  }
+  return map;
+}
+
+export async function upsertGameBanner(
+  game_slug: string,
+  banner_url: string,
+  updated_by?: string
+): Promise<void> {
+  if (!isMySqlConfigured()) return;
+  await ensureGamesTables();
+  await query(
+    `INSERT INTO \`game_banners\` (\`game_slug\`, \`banner_url\`, \`updated_by\`)
+     VALUES (?, ?, ?)
+     ON DUPLICATE KEY UPDATE
+       \`banner_url\` = VALUES(\`banner_url\`),
+       \`updated_by\` = VALUES(\`updated_by\`)`,
+    [game_slug, banner_url, updated_by || "Admin"]
+  );
+}
+
+export async function deleteGameBanner(game_slug: string): Promise<void> {
+  if (!isMySqlConfigured()) return;
+  await ensureGamesTables();
+  await query("DELETE FROM `game_banners` WHERE `game_slug` = ?", [game_slug]);
 }
