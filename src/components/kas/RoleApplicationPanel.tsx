@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import {
   OPREC_GENERAL_QUESTIONS,
   OPREC_ADMIN_DIVISIONS,
@@ -66,9 +66,11 @@ export default function RoleApplicationPanel({
 }) {
   const [applications, setApplications] = useState<RoleApplication[]>([]);
   const [loading, setLoading] = useState(true);
+  const cardTopRef = useRef<HTMLDivElement>(null);
 
   // Form state
   const [roleType, setRoleType] = useState<"admin" | "volunteer">("admin");
+  const [adminStep, setAdminStep] = useState<number>(0); // 0: Pilih Divisi, 1: Bagian A (Umum), 2: Bagian B (Khusus Divisi)
   const [adminDivisi, setAdminDivisi] = useState(OPREC_ADMIN_DIVISIONS[0].id);
   const [adminAnswers, setAdminAnswers] = useState<Record<string, string>>({});
 
@@ -112,27 +114,62 @@ export default function RoleApplicationPanel({
     setAdminAnswers((prev) => ({ ...prev, [fieldKey]: val }));
   };
 
+  const scrollCardTop = () => {
+    cardTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const validateAdminStep = (step: number): boolean => {
+    if (step === 1) {
+      for (const q of OPREC_GENERAL_QUESTIONS) {
+        const val = (adminAnswers[q.field_key] || "").trim();
+        if (q.is_required && val.length < 3) {
+          setAlert({
+            type: "error",
+            msg: `Mohon isi jawaban untuk: "${q.label}"`,
+          });
+          return false;
+        }
+      }
+    }
+    if (step === 2) {
+      for (const q of selectedAdminSpec.questions) {
+        const val = (adminAnswers[q.field_key] || "").trim();
+        if (q.is_required && val.length < 3) {
+          setAlert({
+            type: "error",
+            msg: `Mohon isi jawaban untuk: "${q.label}"`,
+          });
+          return false;
+        }
+      }
+    }
+    return true;
+  };
+
+  const handleAdminNext = () => {
+    setAlert(null);
+    if (!validateAdminStep(adminStep)) return;
+    setAdminStep((s) => Math.min(2, s + 1));
+    scrollCardTop();
+  };
+
+  const handleAdminPrev = () => {
+    setAlert(null);
+    setAdminStep((s) => Math.max(0, s - 1));
+    scrollCardTop();
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setAlert(null);
 
     if (roleType === "admin") {
-      // Validate all general + division questions
-      const allRequired: OprecQuestionItem[] = [
-        ...OPREC_GENERAL_QUESTIONS,
-        ...selectedAdminSpec.questions,
-      ];
-
-      for (const q of allRequired) {
-        const val = (adminAnswers[q.field_key] || "").trim();
-        if (q.is_required && val.length < 3) {
-          setAlert({
-            type: "error",
-            msg: `Mohon lengkapi jawaban untuk: "${q.label}"`,
-          });
-          return;
-        }
+      if (adminStep < 2) {
+        handleAdminNext();
+        return;
       }
+
+      if (!validateAdminStep(1) || !validateAdminStep(2)) return;
 
       const structuredAnswers = {
         divisi: selectedAdminSpec.label,
@@ -177,6 +214,7 @@ export default function RoleApplicationPanel({
           });
           setAdminAnswers({});
           setPortofolioUrl("");
+          setAdminStep(0);
           fetchApplications();
         }
       } catch (err: any) {
@@ -191,7 +229,7 @@ export default function RoleApplicationPanel({
     if (alasan.trim().length < 15) {
       setAlert({
         type: "error",
-        msg: "Mohon tulis alasan dan motivasi mendaftar minimal 15 karakter.",
+        msg: "Mohon tulis alasan mendaftar minimal 15 karakter.",
       });
       return;
     }
@@ -237,8 +275,14 @@ export default function RoleApplicationPanel({
     }
   };
 
+  const ADMIN_STEP_TITLES = [
+    "Pilih Divisi",
+    "Bagian A: Pertanyaan Umum",
+    `Bagian B: ${selectedAdminSpec.label}`,
+  ];
+
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+    <div ref={cardTopRef} style={{ display: "flex", flexDirection: "column", gap: 20 }}>
       {/* Card Form Pendaftaran */}
       <div className={`glassCard ${styles.dashCard}`}>
         <div className={styles.header}>
@@ -247,8 +291,7 @@ export default function RoleApplicationPanel({
           </div>
           <h1 className={styles.title}>Daftar Admin &amp; Volunteer</h1>
           <p className={styles.subtitle}>
-            Tertarik berkontribusi lebih dekat bersama tim inti Cavallery dalam
-            mengelola project dan dukungan untuk Erine? Ajukan pendaftaranmu di sini.
+            Tertarik ikut bantu ngurus project dan kegiatan Cavallery untuk Erine? Daftar di sini ya.
           </p>
         </div>
 
@@ -265,6 +308,7 @@ export default function RoleApplicationPanel({
             type="button"
             onClick={() => {
               setRoleType("admin");
+              setAdminStep(0);
               setAlert(null);
             }}
             style={{
@@ -369,7 +413,7 @@ export default function RoleApplicationPanel({
               )}
             </div>
             <p style={{ margin: 0, fontSize: "0.78rem", color: "var(--fg-muted)", lineHeight: 1.45 }}>
-              Membantu project tertentu seperti Seitansai, event teater, dekorasi bunga, atau dokumentasi lapangan.
+              Bantu-bantu project tertentu seperti Seitansai, event teater, dekorasi, atau dokumentasi lapangan.
             </p>
           </button>
         </div>
@@ -411,12 +455,12 @@ export default function RoleApplicationPanel({
                 Pendaftaran {roleType === "admin" ? "Admin" : "Volunteer"} Sedang Diproses
               </div>
               <p style={{ margin: 0, fontSize: "0.82rem", color: "var(--fg-muted)", lineHeight: 1.5 }}>
-                Pengajuan Anda untuk peran ini masih ditinjau oleh admin. Pantau statusnya pada riwayat di bawah.
+                Pengajuan kamu untuk peran ini lagi dicek sama admin. Cek statusnya di bagian riwayat di bawah.
               </p>
             </div>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className={styles.form}>
+          <form onSubmit={handleSubmit} className={styles.form} noValidate>
             {/* Info Otomatis Anggota */}
             <div
               style={{
@@ -446,155 +490,272 @@ export default function RoleApplicationPanel({
 
             {roleType === "admin" ? (
               <>
-                {/* Pilihan Divisi Admin (6 Divisi Resmi Oprec Admin Cavallery) */}
-                <div className={styles.field}>
-                  <div className={styles.labelRow}>
-                    <label className={styles.label}>Pilih Divisi Admin Cavallery</label>
-                    <span className={styles.badgeWajib}>WAJIB</span>
-                  </div>
-                  <select
-                    className={styles.select}
-                    value={adminDivisi}
-                    onChange={(e) => setAdminDivisi(e.target.value)}
-                  >
-                    {OPREC_ADMIN_DIVISIONS.map((d) => (
-                      <option key={d.id} value={d.id}>
-                        {d.label}
-                      </option>
-                    ))}
-                  </select>
-                  <span style={{ fontSize: "0.76rem", color: "var(--fg-muted)", marginTop: 4 }}>
-                    {selectedAdminSpec.shortDesc}
-                  </span>
-                </div>
-
-                {/* A. Pertanyaan Umum */}
+                {/* Progress Bar Halaman Bertahap */}
                 <div
                   style={{
-                    marginTop: 8,
-                    padding: "14px 16px",
-                    borderRadius: 14,
-                    background: "rgba(229, 120, 48, 0.06)",
-                    border: "1px solid rgba(229, 120, 48, 0.25)",
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: 14,
-                  }}
-                >
-                  <div
-                    style={{
-                      fontWeight: 800,
-                      fontSize: "0.92rem",
-                      color: "var(--gold)",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 6,
-                    }}
-                  >
-                    <i className="bx bx-list-ul" /> A. Pertanyaan Umum (Untuk Semua Pendaftar)
-                  </div>
-
-                  {OPREC_GENERAL_QUESTIONS.map((q, idx) => (
-                    <div key={q.field_key} className={styles.field} style={{ margin: 0 }}>
-                      <div className={styles.labelRow}>
-                        <label className={styles.label} style={{ lineHeight: 1.4 }}>
-                          {idx + 1}. {q.label}
-                        </label>
-                        <span className={styles.badgeWajib}>WAJIB</span>
-                      </div>
-                      <textarea
-                        className={styles.input}
-                        rows={3}
-                        style={{ minHeight: 82, resize: "vertical", paddingTop: 10 }}
-                        placeholder={q.placeholder || "Tulis jawabanmu di sini..."}
-                        value={adminAnswers[q.field_key] || ""}
-                        onChange={(e) => handleAdminAnswerChange(q.field_key, e.target.value)}
-                        required
-                      />
-                    </div>
-                  ))}
-                </div>
-
-                {/* B. Pertanyaan Khusus Divisi */}
-                <div
-                  style={{
-                    marginTop: 4,
-                    padding: "14px 16px",
-                    borderRadius: 14,
+                    padding: "12px 14px",
+                    borderRadius: 12,
                     background: "var(--surface)",
                     border: "1px solid var(--border)",
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: 14,
                   }}
                 >
                   <div
                     style={{
-                      fontWeight: 800,
-                      fontSize: "0.92rem",
-                      color: "var(--primary)",
                       display: "flex",
+                      justifyContent: "space-between",
                       alignItems: "center",
-                      gap: 6,
+                      gap: 8,
+                      marginBottom: 8,
+                      flexWrap: "wrap",
                     }}
                   >
-                    <i className="bx bx-briefcase-alt-2" style={{ color: "var(--gold)" }} /> B.
-                    Pertanyaan Khusus — {selectedAdminSpec.label}
+                    <span style={{ fontSize: "0.76rem", fontWeight: 800, color: "var(--gold)" }}>
+                      Halaman {adminStep + 1} dari 3
+                    </span>
+                    <span style={{ fontSize: "0.8rem", fontWeight: 700, color: "var(--fg)" }}>
+                      {ADMIN_STEP_TITLES[adminStep]}
+                    </span>
                   </div>
+                  <div
+                    style={{
+                      width: "100%",
+                      height: 6,
+                      borderRadius: 999,
+                      background: "rgba(128, 128, 128, 0.2)",
+                      overflow: "hidden",
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: `${Math.round(((adminStep + 1) / 3) * 100)}%`,
+                        height: "100%",
+                        background: "var(--gold)",
+                        transition: "width 0.25s ease",
+                      }}
+                    />
+                  </div>
+                </div>
 
-                  {selectedAdminSpec.questions.map((q, idx) => (
-                    <div key={q.field_key} className={styles.field} style={{ margin: 0 }}>
-                      <div className={styles.labelRow}>
-                        <label className={styles.label} style={{ lineHeight: 1.4 }}>
-                          {idx + 1}. {q.label}
-                        </label>
-                        <span className={styles.badgeWajib}>WAJIB</span>
-                      </div>
-                      {q.type === "text" ? (
-                        <input
-                          type="text"
-                          className={styles.input}
-                          placeholder={q.placeholder || "Tulis jawabanmu di sini..."}
-                          value={adminAnswers[q.field_key] || ""}
-                          onChange={(e) => handleAdminAnswerChange(q.field_key, e.target.value)}
-                          required
-                        />
-                      ) : (
+                {/* HALAMAN 1: PILIH DIVISI */}
+                {adminStep === 0 && (
+                  <div className={styles.field}>
+                    <div className={styles.labelRow}>
+                      <label className={styles.label}>Pilih Divisi Admin Cavallery</label>
+                      <span className={styles.badgeWajib}>WAJIB</span>
+                    </div>
+                    <select
+                      className={styles.select}
+                      value={adminDivisi}
+                      onChange={(e) => setAdminDivisi(e.target.value)}
+                    >
+                      {OPREC_ADMIN_DIVISIONS.map((d) => (
+                        <option key={d.id} value={d.id}>
+                          {d.label}
+                        </option>
+                      ))}
+                    </select>
+                    <span style={{ fontSize: "0.78rem", color: "var(--fg-muted)", marginTop: 6 }}>
+                      {selectedAdminSpec.shortDesc}
+                    </span>
+                  </div>
+                )}
+
+                {/* HALAMAN 2: BAGIAN A — PERTANYAAN UMUM */}
+                {adminStep === 1 && (
+                  <div
+                    style={{
+                      padding: "14px 16px",
+                      borderRadius: 14,
+                      background: "rgba(229, 120, 48, 0.06)",
+                      border: "1px solid rgba(229, 120, 48, 0.25)",
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: 14,
+                    }}
+                  >
+                    <div
+                      style={{
+                        fontWeight: 800,
+                        fontSize: "0.92rem",
+                        color: "var(--gold)",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 6,
+                      }}
+                    >
+                      <i className="bx bx-list-ul" /> A. Pertanyaan Umum (Untuk Semua Pendaftar)
+                    </div>
+
+                    {OPREC_GENERAL_QUESTIONS.map((q, idx) => (
+                      <div key={q.field_key} className={styles.field} style={{ margin: 0 }}>
+                        <div className={styles.labelRow}>
+                          <label className={styles.label} style={{ lineHeight: 1.4 }}>
+                            {idx + 1}. {q.label}
+                          </label>
+                          <span className={styles.badgeWajib}>WAJIB</span>
+                        </div>
                         <textarea
                           className={styles.input}
                           rows={3}
                           style={{ minHeight: 82, resize: "vertical", paddingTop: 10 }}
-                          placeholder={q.placeholder || "Tulis jawabanmu di sini..."}
+                          placeholder={q.placeholder || "Tulis jawaban kamu di sini..."}
                           value={adminAnswers[q.field_key] || ""}
                           onChange={(e) => handleAdminAnswerChange(q.field_key, e.target.value)}
                           required
                         />
-                      )}
-                    </div>
-                  ))}
-                </div>
-
-                <div className={styles.field}>
-                  <div className={styles.labelRow}>
-                    <label className={styles.label}>
-                      Link Portofolio / Hasil Karya (Google Drive, Behance, TikTok, dll.)
-                    </label>
-                    <span className={styles.badgeOpsional}>OPSIONAL</span>
+                      </div>
+                    ))}
                   </div>
-                  <input
-                    type="url"
-                    className={styles.input}
-                    placeholder="https://drive.google.com/... atau https://x.com/..."
-                    value={portofolioUrl}
-                    onChange={(e) => setPortofolioUrl(e.target.value)}
-                  />
+                )}
+
+                {/* HALAMAN 3: BAGIAN B — PERTANYAAN KHUSUS DIVISI */}
+                {adminStep === 2 && (
+                  <>
+                    <div
+                      style={{
+                        padding: "14px 16px",
+                        borderRadius: 14,
+                        background: "var(--surface)",
+                        border: "1px solid var(--border)",
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: 14,
+                      }}
+                    >
+                      <div
+                        style={{
+                          fontWeight: 800,
+                          fontSize: "0.92rem",
+                          color: "var(--primary)",
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 6,
+                        }}
+                      >
+                        <i className="bx bx-briefcase-alt-2" style={{ color: "var(--gold)" }} /> B.
+                        Pertanyaan Khusus — {selectedAdminSpec.label}
+                      </div>
+
+                      {selectedAdminSpec.questions.map((q, idx) => (
+                        <div key={q.field_key} className={styles.field} style={{ margin: 0 }}>
+                          <div className={styles.labelRow}>
+                            <label className={styles.label} style={{ lineHeight: 1.4 }}>
+                              {idx + 1}. {q.label}
+                            </label>
+                            <span className={styles.badgeWajib}>WAJIB</span>
+                          </div>
+                          {q.type === "text" ? (
+                            <input
+                              type="text"
+                              className={styles.input}
+                              placeholder={q.placeholder || "Tulis jawaban kamu di sini..."}
+                              value={adminAnswers[q.field_key] || ""}
+                              onChange={(e) => handleAdminAnswerChange(q.field_key, e.target.value)}
+                              required
+                            />
+                          ) : (
+                            <textarea
+                              className={styles.input}
+                              rows={3}
+                              style={{ minHeight: 82, resize: "vertical", paddingTop: 10 }}
+                              placeholder={q.placeholder || "Tulis jawaban kamu di sini..."}
+                              value={adminAnswers[q.field_key] || ""}
+                              onChange={(e) => handleAdminAnswerChange(q.field_key, e.target.value)}
+                              required
+                            />
+                          )}
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className={styles.field}>
+                      <div className={styles.labelRow}>
+                        <label className={styles.label}>
+                          Link Portofolio / Hasil Karya
+                        </label>
+                        <span className={styles.badgeOpsional}>OPSIONAL</span>
+                      </div>
+                      <input
+                        type="url"
+                        className={styles.input}
+                        placeholder="https://drive.google.com/... atau link sosmed"
+                        value={portofolioUrl}
+                        onChange={(e) => setPortofolioUrl(e.target.value)}
+                      />
+                    </div>
+                  </>
+                )}
+
+                {/* Navigasi Halaman Bertahap */}
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    gap: 12,
+                    marginTop: 6,
+                    flexWrap: "wrap",
+                  }}
+                >
+                  {adminStep > 0 ? (
+                    <button
+                      type="button"
+                      onClick={handleAdminPrev}
+                      style={{
+                        padding: "11px 18px",
+                        borderRadius: 10,
+                        border: "1px solid var(--border)",
+                        background: "var(--surface)",
+                        color: "var(--fg)",
+                        fontWeight: 700,
+                        fontSize: "0.88rem",
+                        cursor: "pointer",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 6,
+                        minHeight: 44,
+                      }}
+                    >
+                      <i className="bx bx-left-arrow-alt" /> Sebelumnya
+                    </button>
+                  ) : (
+                    <div />
+                  )}
+
+                  {adminStep < 2 ? (
+                    <button
+                      type="button"
+                      className={styles.submitBtn}
+                      onClick={handleAdminNext}
+                      style={{ width: "auto", minWidth: 180, margin: 0 }}
+                    >
+                      Halaman Berikutnya <i className="bx bx-right-arrow-alt" />
+                    </button>
+                  ) : (
+                    <button
+                      type="submit"
+                      className={styles.submitBtn}
+                      disabled={submitting}
+                      style={{ width: "auto", minWidth: 200, margin: 0 }}
+                    >
+                      {submitting ? (
+                        <>
+                          <i className="bx bx-loader-alt bx-spin" /> Mengirim...
+                        </>
+                      ) : (
+                        <>
+                          <i className="bx bx-paper-plane" /> Kirim Pendaftaran Admin
+                        </>
+                      )}
+                    </button>
+                  )}
                 </div>
               </>
             ) : (
               <>
                 <div className={styles.field}>
                   <div className={styles.labelRow}>
-                    <label className={styles.label}>Divisi / Bidang Volunteer</label>
+                    <label className={styles.label}>Bidang Volunteer</label>
                     <span className={styles.badgeWajib}>WAJIB</span>
                   </div>
                   <select
@@ -612,14 +773,14 @@ export default function RoleApplicationPanel({
 
                 <div className={styles.field}>
                   <div className={styles.labelRow}>
-                    <label className={styles.label}>Alasan &amp; Motivasi Mendaftar Volunteer</label>
+                    <label className={styles.label}>Alasan Mendaftar Volunteer</label>
                     <span className={styles.badgeWajib}>WAJIB</span>
                   </div>
                   <textarea
                     className={styles.input}
                     rows={4}
                     style={{ minHeight: 100, resize: "vertical", paddingTop: 10 }}
-                    placeholder="Ceritakan alasan kamu ingin bergabung sebagai volunteer dan kontribusi yang ingin kamu berikan..."
+                    placeholder="Tulis alasan kamu mau gabung jadi volunteer..."
                     value={alasan}
                     onChange={(e) => setAlasan(e.target.value)}
                     required
@@ -628,14 +789,14 @@ export default function RoleApplicationPanel({
 
                 <div className={styles.field}>
                   <div className={styles.labelRow}>
-                    <label className={styles.label}>Pengalaman / Keahlian Relevan</label>
+                    <label className={styles.label}>Pengalaman Sebelumnya</label>
                     <span className={styles.badgeOpsional}>OPSIONAL</span>
                   </div>
                   <textarea
                     className={styles.input}
                     rows={3}
                     style={{ minHeight: 76, resize: "vertical", paddingTop: 10 }}
-                    placeholder="Contoh: Pernah menjadi panitia event fanbase, bantu dekorasi project, dll."
+                    placeholder="Pernah ikut panitia event / project apa?"
                     value={pengalaman}
                     onChange={(e) => setPengalaman(e.target.value)}
                   />
@@ -649,7 +810,7 @@ export default function RoleApplicationPanel({
                   <input
                     type="text"
                     className={styles.input}
-                    placeholder="Contoh: Akhir pekan / Saat ada show teater atau project"
+                    placeholder="Misal: Sabtu-Minggu / pas ada show teater"
                     value={ketersediaan}
                     onChange={(e) => setKetersediaan(e.target.value)}
                   />
@@ -657,32 +818,31 @@ export default function RoleApplicationPanel({
 
                 <div className={styles.field}>
                   <div className={styles.labelRow}>
-                    <label className={styles.label}>Link Portofolio / Sosial Media</label>
+                    <label className={styles.label}>Link Portofolio / Sosmed</label>
                     <span className={styles.badgeOpsional}>OPSIONAL</span>
                   </div>
                   <input
                     type="url"
                     className={styles.input}
-                    placeholder="https://drive.google.com/... atau https://x.com/..."
+                    placeholder="https://drive.google.com/... atau link sosmed"
                     value={portofolioUrl}
                     onChange={(e) => setPortofolioUrl(e.target.value)}
                   />
                 </div>
+
+                <button type="submit" className={styles.submitBtn} disabled={submitting}>
+                  {submitting ? (
+                    <>
+                      <i className="bx bx-loader-alt bx-spin" /> Mengirim...
+                    </>
+                  ) : (
+                    <>
+                      <i className="bx bx-paper-plane" /> Kirim Pendaftaran Volunteer
+                    </>
+                  )}
+                </button>
               </>
             )}
-
-            <button type="submit" className={styles.submitBtn} disabled={submitting}>
-              {submitting ? (
-                <>
-                  <i className="bx bx-loader-alt bx-spin" /> Mengirim Pendaftaran...
-                </>
-              ) : (
-                <>
-                  <i className="bx bx-paper-plane" /> Kirim Pendaftaran{" "}
-                  {roleType === "admin" ? "Admin" : "Volunteer"}
-                </>
-              )}
-            </button>
           </form>
         )}
       </div>
