@@ -8,6 +8,7 @@ import type {
   RecruitmentSubmission,
 } from "@/lib/dynamicRecruitment";
 import DynamicRecruitmentForm from "@/components/recruitment/DynamicRecruitmentForm";
+import JoinMasterDataEditor from "@/components/admin/JoinMasterDataEditor";
 
 const QUESTION_TYPES: { type: QuestionType; label: string; icon: string }[] = [
   { type: "text", label: "Teks Singkat", icon: "bx-font" },
@@ -25,7 +26,7 @@ const QUESTION_TYPES: { type: QuestionType; label: string; icon: string }[] = [
 ];
 
 export default function RecruitmentAdminManager() {
-  const [activeTab, setActiveTab] = useState<"recruitments" | "submissions">("recruitments");
+  const [activeTab, setActiveTab] = useState<"recruitments" | "submissions" | "masterdata">("recruitments");
   const [recruitments, setRecruitments] = useState<Recruitment[]>([]);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<{ msg: string; type: "success" | "error" } | null>(null);
@@ -672,7 +673,35 @@ export default function RecruitmentAdminManager() {
         >
           <i className="bx bx-user-check" /> Data Pendaftar (Submissions)
         </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab("masterdata")}
+          style={{
+            padding: "10px 18px",
+            background: "none",
+            border: "none",
+            borderBottom:
+              activeTab === "masterdata"
+                ? "3px solid var(--cv-orange, #ff6b1a)"
+                : "3px solid transparent",
+            color: activeTab === "masterdata" ? "var(--cv-orange, #ff6b1a)" : "var(--fg-muted, #a3978c)",
+            fontWeight: activeTab === "masterdata" ? 700 : 500,
+            fontSize: "0.95rem",
+            cursor: "pointer",
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "8px",
+          }}
+        >
+          <i className="bx bx-book-content" /> Master Data /join
+        </button>
       </div>
+
+      {activeTab === "masterdata" ? (
+        <JoinMasterDataEditor onToast={showToast} />
+      ) : (
+        <>
 
       {/* Recruitment Selector Bar */}
       <div
@@ -2284,6 +2313,8 @@ export default function RecruitmentAdminManager() {
             </div>
           </div>
         </div>
+      )}
+        </>
       )}
     </div>
   );

@@ -4,6 +4,10 @@ import { useEffect, useState, useCallback } from "react";
 import styles from "./page.module.css";
 import DynamicRecruitmentForm from "@/components/recruitment/DynamicRecruitmentForm";
 import type { Recruitment, RecruitmentQuestion } from "@/lib/dynamicRecruitment";
+import {
+  DEFAULT_JOIN_PAGE_MASTER_DATA,
+  type JoinPageMasterData,
+} from "@/lib/joinPageMasterData";
 
 const ROLES_INFO: Record<
   string,
@@ -55,6 +59,13 @@ export default function JoinPage() {
   const [activeQuestions, setActiveQuestions] = useState<RecruitmentQuestion[]>([]);
   const [loadingQuestions, setLoadingQuestions] = useState(false);
   const [loadError, setLoadError] = useState("");
+  const [masterData, setMasterData] = useState<JoinPageMasterData>(
+    DEFAULT_JOIN_PAGE_MASTER_DATA
+  );
+  const [openDivisionId, setOpenDivisionId] = useState<string | null>(
+    DEFAULT_JOIN_PAGE_MASTER_DATA.divisions[0]?.id || null
+  );
+  const [openFaqKey, setOpenFaqKey] = useState<string | null>(null);
 
   const loadActiveRecruitments = useCallback(async () => {
     setLoading(true);
@@ -97,6 +108,14 @@ export default function JoinPage() {
 
   useEffect(() => {
     loadActiveRecruitments();
+    fetch("/api/recruitment/master-data?t=" + Date.now())
+      .then((res) => res.json())
+      .then((json) => {
+        if (json.success && json.data) {
+          setMasterData(json.data);
+        }
+      })
+      .catch(() => {});
   }, [loadActiveRecruitments]);
 
   // Buka Form Rekrutmen Tertentu
@@ -241,6 +260,336 @@ export default function JoinPage() {
             })}
           </div>
         )}
+
+        {/* ─── INFO TAMBAHAN: SYARAT, DIVISI, ALUR SELEKSI & FAQ ─── */}
+        <div style={{ marginTop: "3.5rem", display: "flex", flexDirection: "column", gap: "3rem" }}>
+          {/* 1. SYARAT PENDAFTARAN */}
+          <section
+            style={{
+              background: "var(--surface, rgba(24, 20, 18, 0.72))",
+              border: "1px solid var(--border, rgba(245, 239, 230, 0.12))",
+              borderRadius: "20px",
+              padding: "28px 24px",
+            }}
+          >
+            <h2
+              style={{
+                margin: "0 0 16px",
+                fontSize: "1.45rem",
+                fontWeight: 800,
+                color: "var(--fg, #f5efe6)",
+                display: "flex",
+                alignItems: "center",
+                gap: "10px",
+              }}
+            >
+              <i className="bx bx-check-shield" style={{ color: "var(--cv-orange, #ff6b1a)" }} />
+              Syarat pendaftaran
+            </h2>
+            <ul
+              style={{
+                margin: 0,
+                paddingLeft: "20px",
+                display: "flex",
+                flexDirection: "column",
+                gap: "10px",
+                color: "var(--fg-muted, #cfc6bc)",
+                fontSize: "0.95rem",
+                lineHeight: 1.6,
+              }}
+            >
+              {masterData.requirements.map((req, idx) => (
+                <li key={idx}>{req}</li>
+              ))}
+            </ul>
+          </section>
+
+          {/* 2. PILIH DIVISI */}
+          <section>
+            <div style={{ marginBottom: "18px" }}>
+              <h2
+                style={{
+                  margin: "0 0 6px",
+                  fontSize: "1.55rem",
+                  fontWeight: 800,
+                  color: "var(--fg, #f5efe6)",
+                }}
+              >
+                Pilih divisi
+              </h2>
+              <p style={{ margin: 0, fontSize: "0.92rem", color: "var(--fg-muted, #a3978c)" }}>
+                Ketuk divisi untuk lihat sub-divisi dan tugasnya.
+              </p>
+            </div>
+
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))",
+                gap: "14px",
+              }}
+            >
+              {masterData.divisions.map((div) => {
+                const isExpanded = openDivisionId === div.id;
+                return (
+                  <button
+                    key={div.id}
+                    type="button"
+                    onClick={() => setOpenDivisionId(isExpanded ? null : div.id)}
+                    style={{
+                      textAlign: "left",
+                      padding: "18px 20px",
+                      borderRadius: "16px",
+                      border: isExpanded
+                        ? "1.5px solid var(--cv-orange, #ff6b1a)"
+                        : "1px solid var(--border, rgba(245, 239, 230, 0.12))",
+                      background: isExpanded
+                        ? "rgba(255, 107, 26, 0.08)"
+                        : "var(--surface, rgba(24, 20, 18, 0.72))",
+                      color: "var(--fg, #f5efe6)",
+                      cursor: "pointer",
+                      transition: "all 0.2s ease",
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "8px",
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        width: "100%",
+                      }}
+                    >
+                      <span style={{ fontWeight: 800, fontSize: "1.05rem" }}>{div.name}</span>
+                      <i
+                        className={`bx ${isExpanded ? "bx-chevron-up" : "bx-chevron-down"}`}
+                        style={{ color: "var(--cv-orange, #ff6b1a)", fontSize: "1.3rem" }}
+                      />
+                    </div>
+                    <div style={{ fontSize: "0.86rem", color: "var(--fg-muted, #a3978c)" }}>
+                      {div.summary}
+                    </div>
+                    <div
+                      style={{
+                        fontSize: "0.8rem",
+                        fontWeight: 700,
+                        color: "var(--cv-orange, #ff6b1a)",
+                      }}
+                    >
+                      {div.subDivisions.join(" · ")}
+                    </div>
+                    {isExpanded && div.tasks && (
+                      <div
+                        style={{
+                          marginTop: "6px",
+                          paddingTop: "10px",
+                          borderTop: "1px solid rgba(245, 239, 230, 0.1)",
+                          fontSize: "0.84rem",
+                          color: "var(--fg-muted, #d6cdc4)",
+                          lineHeight: 1.55,
+                        }}
+                      >
+                        {div.tasks}
+                      </div>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* 3. ALUR SELEKSI */}
+          <section>
+            <div style={{ marginBottom: "18px" }}>
+              <h2
+                style={{
+                  margin: "0 0 6px",
+                  fontSize: "1.55rem",
+                  fontWeight: 800,
+                  color: "var(--fg, #f5efe6)",
+                }}
+              >
+                Alur seleksi
+              </h2>
+              <p style={{ margin: 0, fontSize: "0.92rem", color: "var(--fg-muted, #a3978c)" }}>
+                Enam tahap, dibaca dari atas ke bawah.
+              </p>
+            </div>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+              {masterData.selectionSteps.map((st, idx) => (
+                <div
+                  key={idx}
+                  style={{
+                    display: "flex",
+                    gap: "16px",
+                    alignItems: "flex-start",
+                    padding: "18px 20px",
+                    borderRadius: "16px",
+                    background: "var(--surface, rgba(24, 20, 18, 0.72))",
+                    border: "1px solid var(--border, rgba(245, 239, 230, 0.12))",
+                  }}
+                >
+                  <div
+                    style={{
+                      width: "44px",
+                      height: "44px",
+                      borderRadius: "12px",
+                      background: "rgba(255, 107, 26, 0.14)",
+                      border: "1px solid rgba(255, 107, 26, 0.3)",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      fontSize: "1.35rem",
+                      flexShrink: 0,
+                    }}
+                  >
+                    {st.icon}
+                  </div>
+                  <div style={{ flex: 1 }}>
+                    <div
+                      style={{
+                        fontSize: "0.75rem",
+                        fontWeight: 800,
+                        textTransform: "uppercase",
+                        letterSpacing: "0.05em",
+                        color: "var(--cv-orange, #ff6b1a)",
+                        marginBottom: "4px",
+                      }}
+                    >
+                      {st.stageLabel}
+                    </div>
+                    <div style={{ fontWeight: 800, fontSize: "1.05rem", color: "var(--fg, #f5efe6)" }}>
+                      {st.title}
+                    </div>
+                    <p
+                      style={{
+                        margin: "4px 0 8px",
+                        fontSize: "0.9rem",
+                        color: "var(--fg-muted, #cfc6bc)",
+                        lineHeight: 1.5,
+                      }}
+                    >
+                      {st.description}
+                    </p>
+                    <div
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "6px",
+                        padding: "4px 10px",
+                        borderRadius: "8px",
+                        background: "rgba(255, 255, 255, 0.05)",
+                        fontSize: "0.8rem",
+                        color: "var(--fg, #f5efe6)",
+                      }}
+                    >
+                      <strong style={{ color: "var(--cv-orange, #ff6b1a)" }}>Kamu:</strong>{" "}
+                      {st.userAction}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* 4. PERTANYAAN YANG SERING MUNCUL (FAQ) */}
+          <section>
+            <div style={{ marginBottom: "18px" }}>
+              <h2
+                style={{
+                  margin: "0 0 6px",
+                  fontSize: "1.55rem",
+                  fontWeight: 800,
+                  color: "var(--fg, #f5efe6)",
+                }}
+              >
+                Pertanyaan yang sering muncul
+              </h2>
+              <p style={{ margin: 0, fontSize: "0.92rem", color: "var(--fg-muted, #a3978c)" }}>
+                Ketuk pertanyaan untuk lihat jawabannya.
+              </p>
+            </div>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: "22px" }}>
+              {masterData.faqGroups.map((group) => (
+                <div key={group.id}>
+                  <h3
+                    style={{
+                      margin: "0 0 10px",
+                      fontSize: "1rem",
+                      fontWeight: 800,
+                      color: "var(--cv-orange, #ff6b1a)",
+                      textTransform: "uppercase",
+                      letterSpacing: "0.04em",
+                    }}
+                  >
+                    {group.categoryTitle}
+                  </h3>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                    {group.items.map((item, qIdx) => {
+                      const key = `${group.id}-${qIdx}`;
+                      const isOpenFaq = openFaqKey === key;
+                      return (
+                        <div
+                          key={key}
+                          style={{
+                            borderRadius: "14px",
+                            background: "var(--surface, rgba(24, 20, 18, 0.72))",
+                            border: isOpenFaq
+                              ? "1px solid rgba(255, 107, 26, 0.45)"
+                              : "1px solid var(--border, rgba(245, 239, 230, 0.12))",
+                            overflow: "hidden",
+                          }}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => setOpenFaqKey(isOpenFaq ? null : key)}
+                            style={{
+                              width: "100%",
+                              textAlign: "left",
+                              padding: "14px 18px",
+                              background: "none",
+                              border: "none",
+                              color: "var(--fg, #f5efe6)",
+                              fontWeight: 700,
+                              fontSize: "0.94rem",
+                              cursor: "pointer",
+                              display: "flex",
+                              justifyContent: "space-between",
+                              alignItems: "center",
+                              gap: "12px",
+                            }}
+                          >
+                            <span>{item.question}</span>
+                            <i
+                              className={`bx ${isOpenFaq ? "bx-minus" : "bx-plus"}`}
+                              style={{ color: "var(--cv-orange, #ff6b1a)", fontSize: "1.2rem", flexShrink: 0 }}
+                            />
+                          </button>
+                          {isOpenFaq && (
+                            <div
+                              style={{
+                                padding: "0 18px 16px",
+                                fontSize: "0.88rem",
+                                color: "var(--fg-muted, #cfc6bc)",
+                                lineHeight: 1.6,
+                              }}
+                            >
+                              {item.answer}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
       </div>
 
       {/* ─── MODAL FORM PENDAFTARAN DINAMIS ─── */}
