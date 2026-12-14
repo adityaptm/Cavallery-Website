@@ -128,17 +128,11 @@ export default function JoinPage() {
   };
 
   const handleOpenDivisionApply = (divisionName: string) => {
-    const divMap: Record<string, string> = {
-      "Lapangan & Event": "Koordinator Lapangan (Korlap)",
-      "Media": "Social Media (Content Planner)",
-      "Kreatif": "Designer",
-      "eSports": "Admin Esport",
-      "Komunitas": "Humas & Moderator",
-      "Usulan Sendiri": "Usulan Sendiri",
-    };
-    const mapped = divMap[divisionName] || divisionName;
-    if (typeof window !== "undefined") {
-      window.location.href = `/cavallery-kas?tab=daftar&divisi=${encodeURIComponent(mapped)}`;
+    const adminRec =
+      recruitments.find((r) => r.role_id === "admin" && Boolean(r.is_active)) ||
+      recruitments.find((r) => r.role_id === "admin");
+    if (adminRec && Boolean(adminRec.is_active)) {
+      handleOpenForm(adminRec, divisionName);
     }
   };
 
@@ -272,6 +266,21 @@ export default function JoinPage() {
                       </div>
                     ))}
                   </div>
+
+                  <button
+                    type="button"
+                    className={`${styles.applyBtn} ${!isOpen ? styles.btnDisabled : ""}`}
+                    disabled={!isOpen}
+                    onClick={() => handleOpenForm(rec)}
+                  >
+                    {isOpen ? (
+                      <>
+                        Daftar Sekarang <i className="bx bx-right-arrow-alt" />
+                      </>
+                    ) : (
+                      "Pendaftaran Ditutup"
+                    )}
+                  </button>
                 </div>
               );
             })}
@@ -309,7 +318,7 @@ export default function JoinPage() {
 
             {[
               {
-                title: "Syarat Pendaftaran Admin",
+                title: "Syarat Pendaftaran Admin Cavallery",
                 icon: "bx bx-shield-quarter",
                 items:
                   masterData.adminRequirements && masterData.adminRequirements.length > 0
@@ -317,12 +326,12 @@ export default function JoinPage() {
                     : masterData.requirements,
               },
               {
-                title: "Syarat Join Member Cavallery",
+                title: "Syarat Pendaftaran Member Cavallery",
                 icon: "bx bx-user-pin",
                 items: masterData.memberRequirements || [],
               },
               {
-                title: "Syarat Volunteer",
+                title: "Syarat Pendaftaran Volunteer Cavallery",
                 icon: "bx bx-donate-heart",
                 items: masterData.volunteerRequirements || [],
               },

@@ -143,9 +143,9 @@
   font-weight: 700;
   padding: 4px 12px;
   border-radius: 20px;
-  background: #fdf3ec;
-  color: #5f2a06;
-  border: 1px solid #f4c5a6;
+  background: #ecfdf5;
+  color: #065f46;
+  border: 1px solid #a7f3d0;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -155,24 +155,24 @@
 
 :global([data-theme="dark"]) .badgeOpen,
 :global(.dark) .badgeOpen {
-  background: rgba(185, 84, 16, 0.15);
-  color: #e47023;
-  border-color: rgba(185, 84, 16, 0.4);
+  background: rgba(16, 185, 129, 0.16);
+  color: #34d399;
+  border-color: rgba(16, 185, 129, 0.42);
 }
 
 .pulseDot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #b95410;
-  box-shadow: 0 0 0 0 rgba(185, 84, 16, 0.7);
+  background: #10b981;
+  box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
   animation: pulse 1.6s infinite;
 }
 
 @keyframes pulse {
-  0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(185, 84, 16, 0.7); }
-  70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(185, 84, 16, 0); }
-  100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(185, 84, 16, 0); }
+  0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+  70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+  100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
 }
 
 .badgeClosed {

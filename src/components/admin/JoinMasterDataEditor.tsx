@@ -223,9 +223,9 @@ export default function JoinMasterDataEditor({
           </div>
           {(
             [
-              { key: "adminRequirements", title: "Syarat Pendaftaran Admin" },
-              { key: "memberRequirements", title: "Syarat Join Member Cavallery" },
-              { key: "volunteerRequirements", title: "Syarat Volunteer" },
+              { key: "adminRequirements", title: "Syarat Pendaftaran Admin Cavallery" },
+              { key: "memberRequirements", title: "Syarat Pendaftaran Member Cavallery" },
+              { key: "volunteerRequirements", title: "Syarat Pendaftaran Volunteer Cavallery" },
             ] as const
           ).map((grp) => {
             const list = data[grp.key] || [];
