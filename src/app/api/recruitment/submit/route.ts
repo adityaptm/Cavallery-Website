@@ -80,7 +80,6 @@ export async function POST(request: NextRequest) {
       submission_id: result.submissionId,
       registration_number: result.registrationNumber,
     });
-    });
   } catch (error: any) {
     console.error("[API recruitment/submit] Error:", error);
     return NextResponse.json(
