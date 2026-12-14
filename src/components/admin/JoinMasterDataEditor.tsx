@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import {
   DEFAULT_JOIN_PAGE_MASTER_DATA,
   type JoinPageMasterData,
-} from "@/lib/joinPageMasterData";
+} from "@/lib/joinPageDefaults";
 
 export default function JoinMasterDataEditor({
   onToast,

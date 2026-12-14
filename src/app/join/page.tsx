@@ -7,7 +7,7 @@ import type { Recruitment, RecruitmentQuestion } from "@/lib/dynamicRecruitment"
 import {
   DEFAULT_JOIN_PAGE_MASTER_DATA,
   type JoinPageMasterData,
-} from "@/lib/joinPageMasterData";
+} from "@/lib/joinPageDefaults";
 
 const ROLES_INFO: Record<
   string,
