@@ -60,9 +60,11 @@ const STATUS_META: Record<
 export default function RoleApplicationPanel({
   sessionUser,
   styles,
+  initialDivision = "",
 }: {
   sessionUser: any;
   styles: Record<string, string>;
+  initialDivision?: string;
 }) {
   const [applications, setApplications] = useState<RoleApplication[]>([]);
   const [loading, setLoading] = useState(true);
@@ -71,8 +73,19 @@ export default function RoleApplicationPanel({
   // Form state
   const [roleType, setRoleType] = useState<"admin" | "volunteer">("admin");
   const [adminStep, setAdminStep] = useState<number>(0); // 0: Pilih Divisi, 1: Bagian A (Umum), 2: Bagian B (Khusus Divisi)
-  const [adminDivisi, setAdminDivisi] = useState(OPREC_ADMIN_DIVISIONS[0].id);
+  const [adminDivisi, setAdminDivisi] = useState(
+    initialDivision && OPREC_ADMIN_DIVISIONS.some((d) => d.id === initialDivision)
+      ? initialDivision
+      : OPREC_ADMIN_DIVISIONS[0].id
+  );
   const [adminAnswers, setAdminAnswers] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    if (initialDivision && OPREC_ADMIN_DIVISIONS.some((d) => d.id === initialDivision)) {
+      setRoleType("admin");
+      setAdminDivisi(initialDivision);
+    }
+  }, [initialDivision]);
 
   // Volunteer form state
   const [volDivisi, setVolDivisi] = useState(VOLUNTEER_DIVISIONS[0]);

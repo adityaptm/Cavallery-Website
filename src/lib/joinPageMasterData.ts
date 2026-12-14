@@ -56,8 +56,25 @@ export async function getJoinPageMasterData(): Promise<JoinPageMasterData> {
         Array.isArray(parsed.requirements) &&
         !parsed.requirements.some((r: string) => r.toLowerCase().includes("uang kas"));
 
-      // Automatically migrate legacy emoji / casual / Teknologi seed
-      if (hasOldEmojis || hasOldCasualCopy || hasOldTeknologi || missingKasReq) {
+      const missingKasNominal =
+        !parsed.kasNominalNote &&
+        Array.isArray(parsed.requirements) &&
+        parsed.requirements.some((r: string) => r.includes("Nominal akan diinformasikan"));
+
+      const missingCategorizedReqs =
+        !Array.isArray(parsed.adminRequirements) ||
+        !Array.isArray(parsed.memberRequirements) ||
+        !Array.isArray(parsed.volunteerRequirements);
+
+      // Automatically migrate legacy emoji / casual / Teknologi / unconfigured kas nominal / missing categorized reqs
+      if (
+        hasOldEmojis ||
+        hasOldCasualCopy ||
+        hasOldTeknologi ||
+        missingKasReq ||
+        missingKasNominal ||
+        missingCategorizedReqs
+      ) {
         await saveJoinPageMasterData(DEFAULT_JOIN_PAGE_MASTER_DATA, "system-migrate");
         return DEFAULT_JOIN_PAGE_MASTER_DATA;
       }
@@ -70,6 +87,15 @@ export async function getJoinPageMasterData(): Promise<JoinPageMasterData> {
         requirements: Array.isArray(parsed.requirements)
           ? parsed.requirements
           : DEFAULT_JOIN_PAGE_MASTER_DATA.requirements,
+        adminRequirements: Array.isArray(parsed.adminRequirements)
+          ? parsed.adminRequirements
+          : DEFAULT_JOIN_PAGE_MASTER_DATA.adminRequirements,
+        memberRequirements: Array.isArray(parsed.memberRequirements)
+          ? parsed.memberRequirements
+          : DEFAULT_JOIN_PAGE_MASTER_DATA.memberRequirements,
+        volunteerRequirements: Array.isArray(parsed.volunteerRequirements)
+          ? parsed.volunteerRequirements
+          : DEFAULT_JOIN_PAGE_MASTER_DATA.volunteerRequirements,
         divisions: Array.isArray(parsed.divisions)
           ? parsed.divisions
           : DEFAULT_JOIN_PAGE_MASTER_DATA.divisions,

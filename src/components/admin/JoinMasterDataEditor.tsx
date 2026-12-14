@@ -221,59 +221,85 @@ export default function JoinMasterDataEditor({
               onChange={(e) => setData({ ...data, kasNominalNote: e.target.value })}
             />
           </div>
-          {data.requirements.map((req, idx) => (
-            <div key={idx} style={{ display: "flex", gap: 8, alignItems: "center" }}>
-              <span style={{ color: "#ff6b1a", fontWeight: 800, width: 24 }}>{idx + 1}.</span>
-              <input
-                type="text"
-                value={req}
-                style={inputStyle}
-                onChange={(e) => {
-                  const next = [...data.requirements];
-                  next[idx] = e.target.value;
-                  setData({ ...data, requirements: next });
-                }}
-              />
-              <button
-                type="button"
-                onClick={() =>
-                  setData({
-                    ...data,
-                    requirements: data.requirements.filter((_, i) => i !== idx),
-                  })
-                }
+          {(
+            [
+              { key: "adminRequirements", title: "Syarat Pendaftaran Admin" },
+              { key: "memberRequirements", title: "Syarat Join Member Cavallery" },
+              { key: "volunteerRequirements", title: "Syarat Volunteer" },
+            ] as const
+          ).map((grp) => {
+            const list = data[grp.key] || [];
+            return (
+              <div
+                key={grp.key}
                 style={{
-                  padding: "8px 10px",
-                  borderRadius: 8,
-                  border: "1px solid rgba(239,68,68,0.3)",
-                  background: "rgba(239,68,68,0.12)",
-                  color: "#ef4444",
-                  cursor: "pointer",
+                  padding: "12px 14px",
+                  borderRadius: 12,
+                  background: "rgba(0,0,0,0.22)",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 8,
                 }}
-                title="Hapus syarat"
               >
-                <i className="bx bx-trash" />
-              </button>
-            </div>
-          ))}
-          <button
-            type="button"
-            onClick={() => setData({ ...data, requirements: [...data.requirements, ""] })}
-            style={{
-              alignSelf: "flex-start",
-              marginTop: 4,
-              padding: "8px 14px",
-              borderRadius: 8,
-              border: "1px dashed #ff6b1a",
-              background: "rgba(255,107,26,0.08)",
-              color: "#ff6b1a",
-              fontWeight: 700,
-              fontSize: "0.82rem",
-              cursor: "pointer",
-            }}
-          >
-            + Tambah Syarat
-          </button>
+                <div style={{ fontWeight: 800, fontSize: "0.88rem", color: "#ff6b1a" }}>
+                  {grp.title}
+                </div>
+                {list.map((req, idx) => (
+                  <div key={idx} style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                    <span style={{ color: "#ff6b1a", fontWeight: 800, width: 24 }}>{idx + 1}.</span>
+                    <input
+                      type="text"
+                      value={req}
+                      style={inputStyle}
+                      onChange={(e) => {
+                        const next = [...list];
+                        next[idx] = e.target.value;
+                        setData({ ...data, [grp.key]: next });
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setData({
+                          ...data,
+                          [grp.key]: list.filter((_, i) => i !== idx),
+                        })
+                      }
+                      style={{
+                        padding: "8px 10px",
+                        borderRadius: 8,
+                        border: "1px solid rgba(239,68,68,0.3)",
+                        background: "rgba(239,68,68,0.12)",
+                        color: "#ef4444",
+                        cursor: "pointer",
+                      }}
+                      title="Hapus syarat"
+                    >
+                      <i className="bx bx-trash" />
+                    </button>
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => setData({ ...data, [grp.key]: [...list, ""] })}
+                  style={{
+                    alignSelf: "flex-start",
+                    marginTop: 4,
+                    padding: "6px 12px",
+                    borderRadius: 8,
+                    border: "1px dashed #ff6b1a",
+                    background: "rgba(255,107,26,0.08)",
+                    color: "#ff6b1a",
+                    fontWeight: 700,
+                    fontSize: "0.78rem",
+                    cursor: "pointer",
+                  }}
+                >
+                  + Tambah {grp.title}
+                </button>
+              </div>
+            );
+          })}
         </div>
       )}
 

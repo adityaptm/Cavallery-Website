@@ -128,11 +128,17 @@ export default function JoinPage() {
   };
 
   const handleOpenDivisionApply = (divisionName: string) => {
-    const adminRec =
-      recruitments.find((r) => r.role_id === "admin" && Boolean(r.is_active)) ||
-      recruitments.find((r) => r.role_id === "admin");
-    if (adminRec && Boolean(adminRec.is_active)) {
-      handleOpenForm(adminRec, divisionName);
+    const divMap: Record<string, string> = {
+      "Lapangan & Event": "Koordinator Lapangan (Korlap)",
+      "Media": "Social Media (Content Planner)",
+      "Kreatif": "Designer",
+      "eSports": "Admin Esport",
+      "Komunitas": "Humas & Moderator",
+      "Usulan Sendiri": "Usulan Sendiri",
+    };
+    const mapped = divMap[divisionName] || divisionName;
+    if (typeof window !== "undefined") {
+      window.location.href = `/cavallery-kas?tab=daftar&divisi=${encodeURIComponent(mapped)}`;
     }
   };
 
@@ -274,18 +280,21 @@ export default function JoinPage() {
 
         {/* ─── INFO TAMBAHAN: SYARAT, DIVISI, ALUR SELEKSI & FAQ ─── */}
         <div style={{ marginTop: "3.5rem", display: "flex", flexDirection: "column", gap: "3rem" }}>
-          {/* 1. SYARAT PENDAFTARAN */}
+          {/* 1. SYARAT PENDAFTARAN (3 KATEGORI BERNOMOR) */}
           <section
             style={{
               background: "var(--surface, rgba(24, 20, 18, 0.72))",
               border: "1px solid var(--border, rgba(245, 239, 230, 0.12))",
               borderRadius: "20px",
               padding: "28px 24px",
+              display: "flex",
+              flexDirection: "column",
+              gap: "24px",
             }}
           >
             <h2
               style={{
-                margin: "0 0 16px",
+                margin: 0,
                 fontSize: "1.45rem",
                 fontWeight: 800,
                 color: "var(--fg, #f5efe6)",
@@ -295,28 +304,76 @@ export default function JoinPage() {
               }}
             >
               <i className="bx bx-check-shield" style={{ color: "var(--cv-orange, #ff6b1a)" }} />
-              Syarat pendaftaran
+              Syarat Pendaftaran
             </h2>
-            <ol
-              style={{
-                margin: 0,
-                paddingLeft: "22px",
-                display: "flex",
-                flexDirection: "column",
-                gap: "10px",
-                color: "var(--fg-muted, #cfc6bc)",
-                fontSize: "0.95rem",
-                lineHeight: 1.6,
-              }}
-            >
-              {masterData.requirements.map((req, idx) => {
-                const displayReq =
-                  idx === 3 && masterData.kasNominalNote
-                    ? `${req} (Standar minimum saat ini: ${masterData.kasNominalNote})`
-                    : req;
-                return <li key={idx}>{displayReq}</li>;
-              })}
-            </ol>
+
+            {[
+              {
+                title: "Syarat Pendaftaran Admin",
+                icon: "bx bx-shield-quarter",
+                items:
+                  masterData.adminRequirements && masterData.adminRequirements.length > 0
+                    ? masterData.adminRequirements
+                    : masterData.requirements,
+              },
+              {
+                title: "Syarat Join Member Cavallery",
+                icon: "bx bx-user-pin",
+                items: masterData.memberRequirements || [],
+              },
+              {
+                title: "Syarat Volunteer",
+                icon: "bx bx-donate-heart",
+                items: masterData.volunteerRequirements || [],
+              },
+            ]
+              .filter((grp) => grp.items.length > 0)
+              .map((grp, gIdx) => (
+                <div
+                  key={gIdx}
+                  style={{
+                    padding: "18px 20px",
+                    borderRadius: "14px",
+                    background: "rgba(255, 255, 255, 0.03)",
+                    border: "1px solid rgba(245, 239, 230, 0.1)",
+                  }}
+                >
+                  <h3
+                    style={{
+                      margin: "0 0 12px",
+                      fontSize: "1.05rem",
+                      fontWeight: 800,
+                      color: "var(--cv-orange, #ff6b1a)",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "8px",
+                    }}
+                  >
+                    <i className={grp.icon} />
+                    {grp.title}
+                  </h3>
+                  <ol
+                    style={{
+                      margin: 0,
+                      paddingLeft: "22px",
+                      listStyleType: "decimal",
+                      listStylePosition: "outside",
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "8px",
+                      color: "var(--fg-muted, #cfc6bc)",
+                      fontSize: "0.94rem",
+                      lineHeight: 1.6,
+                    }}
+                  >
+                    {grp.items.map((req, idx) => (
+                      <li key={idx} style={{ display: "list-item" }}>
+                        {req}
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              ))}
           </section>
 
           {/* 2. PILIH DIVISI */}

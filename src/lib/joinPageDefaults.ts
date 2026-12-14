@@ -30,20 +30,43 @@ export interface JoinFaqGroup {
 export interface JoinPageMasterData {
   kasNominalNote?: string;
   requirements: string[];
+  adminRequirements?: string[];
+  memberRequirements?: string[];
+  volunteerRequirements?: string[];
   divisions: JoinDivisionItem[];
   selectionSteps: JoinSelectionStep[];
   faqGroups: JoinFaqGroup[];
 }
 
 export const DEFAULT_JOIN_PAGE_MASTER_DATA: JoinPageMasterData = {
-  kasNominalNote: "",
+  kasNominalNote: "Rp 30.000 (deposit 2 bulan)",
   requirements: [
     "Memiliki akun LINE yang aktif, karena grup koordinasi utama Cavallery saat ini berada di platform tersebut.",
     "Memiliki akun Discord yang digunakan untuk sesi wawancara singkat serta forum diskusi komunitas.",
     "Bersedia memberikan nomor WhatsApp apabila dinyatakan diterima setelah tahap wawancara untuk bergabung ke grup pengurus.",
-    "Bersedia membayar uang kas sesuai standar minimum yang ditetapkan Cavallery, dengan penagihan setiap tanggal 25. Nominal akan diinformasikan oleh pengurus.",
     "Terbuka untuk seluruh kalangan usia.",
     "Khusus divisi Koordinasi Lapangan dan Dokumenter Event: berdomisili di wilayah Jabodetabek.",
+  ],
+  adminRequirements: [
+    "Memiliki akun LINE yang aktif, karena grup koordinasi utama Cavallery saat ini berada di platform tersebut.",
+    "Memiliki akun Discord yang digunakan untuk sesi wawancara singkat serta forum diskusi komunitas.",
+    "Bersedia memberikan nomor WhatsApp apabila dinyatakan diterima setelah tahap wawancara untuk bergabung ke grup pengurus.",
+    "Terbuka untuk seluruh kalangan usia.",
+    "Khusus divisi Koordinasi Lapangan dan Dokumenter Event: berdomisili di wilayah Jabodetabek.",
+  ],
+  memberRequirements: [
+    "Merupakan penggemar dan mendukung Erine JKT48 (Catherina Vallencia) sebagai oshi.",
+    "Memiliki akun LINE yang aktif untuk bergabung ke dalam grup koordinasi resmi Cavallery.",
+    "Bersedia mematuhi tata tertib komunitas serta menjaga nama baik Cavallery.",
+    "Bersedia membayar uang kas sesuai standar minimum yang ditetapkan Cavallery sebesar Rp 30.000 (deposit 2 bulan), dengan penagihan setiap tanggal 25.",
+    "Terbuka untuk seluruh kalangan usia dan domisili di seluruh Indonesia.",
+  ],
+  volunteerRequirements: [
+    "Diutamakan bagi anggota Cavallery yang berminat berkontribusi langsung dalam proyek atau kegiatan event.",
+    "Terbuka juga untuk umum yang memiliki niat tulus membantu menyukseskan proyek dukungan untuk Erine JKT48.",
+    "Memiliki akun LINE atau WhatsApp yang aktif untuk koordinasi dan briefing panitia.",
+    "Bersedia mengikuti arahan koordinator lapangan serta menjaga ketertiban selama kegiatan berlangsung.",
+    "Bertanggung jawab menyelesaikan tugas yang diberikan hingga seluruh rangkaian acara selesai.",
   ],
   divisions: [
     {
