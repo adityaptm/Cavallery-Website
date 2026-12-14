@@ -37,6 +37,20 @@ export async function getJoinPageMasterData(): Promise<JoinPageMasterData> {
 
     if (rows && rows.length > 0 && rows[0]?.config_json) {
       const parsed = JSON.parse(rows[0].config_json);
+      const hasOldEmojis =
+        Array.isArray(parsed.selectionSteps) &&
+        parsed.selectionSteps.some((s: any) => !s?.icon || !String(s.icon).includes("bx"));
+      const hasOldCasualCopy =
+        Array.isArray(parsed.requirements) &&
+        typeof parsed.requirements[0] === "string" &&
+        parsed.requirements[0].startsWith("Punya akun LINE aktif");
+
+      // Automatically migrate legacy emoji / casual seed to Boxicons & formal Indonesian
+      if (hasOldEmojis || hasOldCasualCopy) {
+        await saveJoinPageMasterData(DEFAULT_JOIN_PAGE_MASTER_DATA, "system-migrate");
+        return DEFAULT_JOIN_PAGE_MASTER_DATA;
+      }
+
       return {
         requirements: Array.isArray(parsed.requirements)
           ? parsed.requirements

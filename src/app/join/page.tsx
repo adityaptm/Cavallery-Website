@@ -447,11 +447,21 @@ export default function JoinPage() {
                       flexShrink: 0,
                     }}
                   >
-                    {st.icon && st.icon.includes("bx") ? (
-                      <i className={st.icon} />
-                    ) : (
-                      <span>{st.icon}</span>
-                    )}
+                    {(() => {
+                      const fallbackIcons = [
+                        "bx bx-edit-alt",
+                        "bx bx-search-alt",
+                        "bx bx-headphone",
+                        "bx bx-check-double",
+                        "bx bx-bell",
+                        "bx bx-rocket",
+                      ];
+                      const iconClass =
+                        st.icon && st.icon.includes("bx")
+                          ? st.icon
+                          : fallbackIcons[idx % fallbackIcons.length];
+                      return <i className={iconClass} />;
+                    })()}
                   </div>
                   <div style={{ flex: 1 }}>
                     <div
