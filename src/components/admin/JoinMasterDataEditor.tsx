@@ -408,7 +408,7 @@ export default function JoinMasterDataEditor({
             >
               <input
                 type="text"
-                placeholder="Icon"
+                placeholder="Class Boxicon (mis. bx bx-edit-alt)"
                 value={st.icon}
                 style={{ ...inputStyle, textAlign: "center" }}
                 onChange={(e) => {

@@ -439,6 +439,7 @@ export default function JoinPage() {
                       borderRadius: "12px",
                       background: "rgba(255, 107, 26, 0.14)",
                       border: "1px solid rgba(255, 107, 26, 0.3)",
+                      color: "var(--cv-orange, #ff6b1a)",
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
@@ -446,7 +447,11 @@ export default function JoinPage() {
                       flexShrink: 0,
                     }}
                   >
-                    {st.icon}
+                    {st.icon && st.icon.includes("bx") ? (
+                      <i className={st.icon} />
+                    ) : (
+                      <span>{st.icon}</span>
+                    )}
                   </div>
                   <div style={{ flex: 1 }}>
                     <div
@@ -486,7 +491,7 @@ export default function JoinPage() {
                         color: "var(--fg, #f5efe6)",
                       }}
                     >
-                      <strong style={{ color: "var(--cv-orange, #ff6b1a)" }}>Kamu:</strong>{" "}
+                      <strong style={{ color: "var(--cv-orange, #ff6b1a)" }}>Tindakan Anda:</strong>{" "}
                       {st.userAction}
                     </div>
                   </div>
