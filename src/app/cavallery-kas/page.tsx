@@ -166,6 +166,21 @@ export default function CavalleryKasPage() {
   const [portalTab, setPortalTab] = useState<
     "bayar" | "riwayat" | "kupon" | "donasi" | "war" | "daftar"
   >("bayar");
+  const [initialDaftarDivisi, setInitialDaftarDivisi] = useState<string>("");
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const sp = new URLSearchParams(window.location.search);
+      const tabParam = sp.get("tab");
+      const divParam = sp.get("divisi");
+      if (tabParam === "daftar") {
+        setPortalTab("daftar");
+      }
+      if (divParam) {
+        setInitialDaftarDivisi(divParam);
+      }
+    }
+  }, []);
   const [periodeBulan, setPeriodeBulan] = useState<number>(
     new Date().getMonth() + 1,
   );
@@ -2045,7 +2060,6 @@ export default function CavalleryKasPage() {
         <div className={styles.authSplitContainer}>
           {/* Kolom Kiri: Panel Animasi GIF Erine */}
           <div className={styles.authGifPanel}>
-            <div className={styles.authGifBrand}>CAVALLERY</div>
             <div className={styles.authGifFrame}>
               <img
                 src="/uploads/cavallery/images/2026/12/1797229949239_Erine_JKT48.gif"
@@ -2060,7 +2074,6 @@ export default function CavalleryKasPage() {
                 }}
               />
             </div>
-            <div className={styles.authGifBadge}>CHECKMATE!</div>
           </div>
 
           {/* Kolom Kanan: Form Login / Daftar Kas (Tetap Pakai Kode & Logo Cavallery Asli) */}
@@ -5638,7 +5651,11 @@ export default function CavalleryKasPage() {
 
         {/* ── TAB 5: DAFTAR ADMIN & VOLUNTEER (KHUSUS ANGGOTA) ── */}
         {portalTab === "daftar" && sessionUser?.type === "anggota" && (
-          <RoleApplicationPanel sessionUser={sessionUser} styles={styles} />
+          <RoleApplicationPanel
+            sessionUser={sessionUser}
+            styles={styles}
+            initialDivision={initialDaftarDivisi}
+          />
         )}
 
         {/* ══════════════════════════════════════════════════════════════════ */}
