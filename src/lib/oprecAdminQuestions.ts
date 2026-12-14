@@ -283,4 +283,60 @@ export const OPREC_ADMIN_DIVISIONS: OprecDivisionSpec[] = [
       },
     ],
   },
+  {
+    id: "Humas & Moderator",
+    label: "Humas & Moderator",
+    shortDesc: "Menjaga komunikasi eksternal fanbase serta ketertiban grup komunitas.",
+    questions: [
+      {
+        field_key: "oprec26_komunitas_alasan",
+        label: "Apa alasan Anda tertarik bergabung di divisi Komunitas (Humas / Moderator) Cavallery?",
+        type: "textarea",
+        placeholder: "Tulis jawaban Anda di sini...",
+        is_required: true,
+      },
+      {
+        field_key: "oprec26_komunitas_pengalaman",
+        label: "Apakah Anda pernah menjadi humas, moderator grup, atau admin komunitas sebelumnya?",
+        type: "textarea",
+        placeholder: "Ceritakan singkat pengalaman Anda (atau tulis belum pernah)...",
+        is_required: true,
+      },
+      {
+        field_key: "oprec26_komunitas_konflik",
+        label: "Bagaimana sikap Anda apabila terjadi perselisihan atau pelanggaran aturan di dalam grup komunitas?",
+        type: "textarea",
+        placeholder: "Tulis pendekatan yang akan Anda lakukan...",
+        is_required: true,
+      },
+    ],
+  },
+  {
+    id: "Usulan Sendiri",
+    label: "Usulan Sendiri",
+    shortDesc: "Mengajukan ide peran khusus di luar daftar divisi yang tersedia.",
+    questions: [
+      {
+        field_key: "oprec26_usulan_peran",
+        label: "Peran atau posisi apa yang ingin Anda usulkan untuk Cavallery?",
+        type: "text",
+        placeholder: "Tuliskan nama peran yang Anda usulkan...",
+        is_required: true,
+      },
+      {
+        field_key: "oprec26_usulan_tugas",
+        label: "Apa saja ruang lingkup tugas yang akan Anda kerjakan pada peran tersebut?",
+        type: "textarea",
+        placeholder: "Uraikan tugas dan rencana kerja Anda...",
+        is_required: true,
+      },
+      {
+        field_key: "oprec26_usulan_manfaat",
+        label: "Menurut Anda, apa manfaat peran tersebut bagi perkembangan komunitas Cavallery?",
+        type: "textarea",
+        placeholder: "Jelaskan kontribusi peran tersebut...",
+        is_required: true,
+      },
+    ],
+  },
 ];

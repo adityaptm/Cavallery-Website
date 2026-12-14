@@ -740,7 +740,12 @@ export async function submitApplication(params: {
   recruitmentId: number;
   answers: Record<string, any>;
   meta?: { ip?: string; userAgent?: string };
-}): Promise<{ success: boolean; submissionId?: number; message?: string }> {
+}): Promise<{
+  success: boolean;
+  submissionId?: number;
+  registrationNumber?: string;
+  message?: string;
+}> {
   await ensureDynamicRecruitmentTables();
   if (!isMySqlConfigured()) {
     return { success: false, message: "Koneksi database tidak tersedia." };
@@ -752,6 +757,17 @@ export async function submitApplication(params: {
   const recruitment = await getRecruitmentById(recruitmentId);
   if (!recruitment || !recruitment.is_active) {
     return { success: false, message: "Pendaftaran rekrutmen ini sedang ditutup atau tidak aktif." };
+  }
+
+  // Validasi persetujuan uang kas pada server untuk pendaftaran admin
+  if (recruitment.role_id === "admin") {
+    const kasAgreed = answers["kas_agreement"];
+    if (kasAgreed !== true && kasAgreed !== "true" && kasAgreed !== 1 && kasAgreed !== "1") {
+      return {
+        success: false,
+        message: 'Persetujuan "Saya bersedia membayar uang kas sesuai ketentuan." wajib dicentang.',
+      };
+    }
   }
 
   // 2. Ambil semua pertanyaan aktif untuk recruitment ini
@@ -916,7 +932,8 @@ export async function submitApplication(params: {
     }
 
     await conn.commit();
-    return { success: true, submissionId };
+    const registrationNumber = `CAV-${new Date().getFullYear()}-${String(submissionId).padStart(5, "0")}`;
+    return { success: true, submissionId, registrationNumber };
   } catch (err: any) {
     await conn.rollback();
     console.error("[submitApplication] Transaction error:", err);

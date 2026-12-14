@@ -28,6 +28,7 @@ export interface JoinFaqGroup {
 }
 
 export interface JoinPageMasterData {
+  kasNominalNote?: string;
   requirements: string[];
   divisions: JoinDivisionItem[];
   selectionSteps: JoinSelectionStep[];
@@ -35,10 +36,12 @@ export interface JoinPageMasterData {
 }
 
 export const DEFAULT_JOIN_PAGE_MASTER_DATA: JoinPageMasterData = {
+  kasNominalNote: "",
   requirements: [
     "Memiliki akun LINE yang aktif, karena grup koordinasi utama Cavallery saat ini berada di platform tersebut.",
     "Memiliki akun Discord yang digunakan untuk sesi wawancara singkat serta forum diskusi komunitas.",
     "Bersedia memberikan nomor WhatsApp apabila dinyatakan diterima setelah tahap wawancara untuk bergabung ke grup pengurus.",
+    "Bersedia membayar uang kas sesuai standar minimum yang ditetapkan Cavallery, dengan penagihan setiap tanggal 25. Nominal akan diinformasikan oleh pengurus.",
     "Terbuka untuk seluruh kalangan usia.",
     "Khusus divisi Koordinasi Lapangan dan Dokumenter Event: berdomisili di wilayah Jabodetabek.",
   ],
@@ -84,14 +87,6 @@ export const DEFAULT_JOIN_PAGE_MASTER_DATA: JoinPageMasterData = {
         "Menjaga komunikasi dengan fanbase lain maupun pihak eksternal, menyambut anggota baru, serta menjaga ketertiban dan kenyamanan grup komunitas.",
     },
     {
-      id: "teknologi",
-      name: "Teknologi",
-      summary: "Situs web dan mini gim",
-      subDivisions: ["Web / Developer"],
-      tasks:
-        "Mengembangkan dan memelihara situs web resmi Cavallery, portal anggota dan kas, sistem bot, serta mini gim komunitas (#GameRine).",
-    },
-    {
       id: "usulan-sendiri",
       name: "Usulan Sendiri",
       summary: "Memiliki gagasan peran lain? Ajukan di sini",
@@ -124,7 +119,7 @@ export const DEFAULT_JOIN_PAGE_MASTER_DATA: JoinPageMasterData = {
       stageLabel: "Tahap 3 · Discord",
       platform: "Discord",
       title: "Wawancara Singkat",
-      description: "Sesi diskusi santai mengenai divisi yang Anda pilih.",
+      description: "Sesi diskusi singkat mengenai divisi yang Anda pilih.",
       userAction: "Siapkan akun Discord dan luangkan waktu sesuai jadwal.",
       icon: "bx bx-headphone",
     },
@@ -143,7 +138,8 @@ export const DEFAULT_JOIN_PAGE_MASTER_DATA: JoinPageMasterData = {
       platform: "LINE",
       title: "Pengumuman Hasil",
       description: "Kandidat yang dinyatakan diterima akan dihubungi secara pribadi melalui LINE.",
-      userAction: "Pantau pesan masuk LINE Anda. Apabila diterima, tim kami akan meminta nomor WhatsApp Anda melalui chat tersebut.",
+      userAction:
+        "Pantau pesan masuk LINE Anda. Apabila diterima, tim kami akan meminta nomor WhatsApp Anda melalui chat tersebut.",
       icon: "bx bx-bell",
     },
     {
@@ -178,7 +174,7 @@ export const DEFAULT_JOIN_PAGE_MASTER_DATA: JoinPageMasterData = {
         {
           question: "Apa saja hal yang perlu dipersiapkan?",
           answer:
-            "Akun LINE yang aktif (grup koordinasi utama), akun Discord (sesi wawancara dan diskusi komunitas), serta kesediaan memberikan nomor WhatsApp apabila diterima. Apabila memiliki portofolio, silakan siapkan tautannya.",
+            "Akun LINE yang aktif (grup koordinasi utama), akun Discord (sesi wawancara dan diskusi komunitas), kesediaan membayar uang kas setiap tanggal 25 sesuai ketentuan pengurus, serta kesediaan memberikan nomor WhatsApp apabila diterima. Apabila memiliki portofolio, silakan siapkan tautannya.",
         },
       ],
     },

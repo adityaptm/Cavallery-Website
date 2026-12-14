@@ -45,13 +45,28 @@ export async function getJoinPageMasterData(): Promise<JoinPageMasterData> {
         typeof parsed.requirements[0] === "string" &&
         parsed.requirements[0].startsWith("Punya akun LINE aktif");
 
-      // Automatically migrate legacy emoji / casual seed to Boxicons & formal Indonesian
-      if (hasOldEmojis || hasOldCasualCopy) {
+      const hasOldTeknologi =
+        Array.isArray(parsed.divisions) &&
+        parsed.divisions.some(
+          (d: any) =>
+            String(d?.id || "").toLowerCase() === "teknologi" ||
+            String(d?.name || "").toLowerCase() === "teknologi"
+        );
+      const missingKasReq =
+        Array.isArray(parsed.requirements) &&
+        !parsed.requirements.some((r: string) => r.toLowerCase().includes("uang kas"));
+
+      // Automatically migrate legacy emoji / casual / Teknologi seed
+      if (hasOldEmojis || hasOldCasualCopy || hasOldTeknologi || missingKasReq) {
         await saveJoinPageMasterData(DEFAULT_JOIN_PAGE_MASTER_DATA, "system-migrate");
         return DEFAULT_JOIN_PAGE_MASTER_DATA;
       }
 
       return {
+        kasNominalNote:
+          typeof parsed.kasNominalNote === "string"
+            ? parsed.kasNominalNote
+            : DEFAULT_JOIN_PAGE_MASTER_DATA.kasNominalNote,
         requirements: Array.isArray(parsed.requirements)
           ? parsed.requirements
           : DEFAULT_JOIN_PAGE_MASTER_DATA.requirements,

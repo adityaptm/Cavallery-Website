@@ -206,9 +206,21 @@ export default function JoinMasterDataEditor({
             border: "1px solid rgba(255,255,255,0.1)",
             display: "flex",
             flexDirection: "column",
-            gap: 10,
+            gap: 12,
           }}
         >
+          <div style={{ paddingBottom: 12, borderBottom: "1px solid rgba(255,255,255,0.08)" }}>
+            <label style={{ display: "block", fontSize: "0.78rem", fontWeight: 700, color: "#ff6b1a", marginBottom: 6 }}>
+              Nominal Kas Minimum (Opsional — tampil pada syarat nomor 4 jika diisi)
+            </label>
+            <input
+              type="text"
+              placeholder="Contoh: Rp 15.000/bulan (kosongkan jika akan diinformasikan pengurus)"
+              value={data.kasNominalNote || ""}
+              style={inputStyle}
+              onChange={(e) => setData({ ...data, kasNominalNote: e.target.value })}
+            />
+          </div>
           {data.requirements.map((req, idx) => (
             <div key={idx} style={{ display: "flex", gap: 8, alignItems: "center" }}>
               <span style={{ color: "#ff6b1a", fontWeight: 800, width: 24 }}>{idx + 1}.</span>

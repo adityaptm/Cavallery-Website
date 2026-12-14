@@ -18,6 +18,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://cavallery.id"),
   title: {
     default: "Cavallery.id",
     template: "Cavallery | %s",
@@ -39,7 +40,13 @@ export const metadata: Metadata = {
     title: "Cavallery",
     description: "Fanbase resmi Erine JKT48",
     type: "website",
-    images: ["/images/cava-logo-round.png"],
+    images: ["https://cavallery.id/images/cava-logo-round.png"],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Cavallery",
+    description: "Fanbase resmi Erine JKT48",
+    images: ["https://cavallery.id/images/cava-logo-round.png"],
   },
 };
 

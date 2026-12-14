@@ -78,6 +78,8 @@ export async function POST(request: NextRequest) {
       success: true,
       message: "Pendaftaran berhasil dikirim! Tim Cavallery akan segera memeriksa data kamu.",
       submission_id: result.submissionId,
+      registration_number: result.registrationNumber,
+    });
     });
   } catch (error: any) {
     console.error("[API recruitment/submit] Error:", error);

@@ -2044,12 +2044,19 @@ export default function CavalleryKasPage() {
       <div className={styles.page}>
         <div className={styles.container}>
           <div className={`glassCard ${styles.authCard}`}>
-            {/* Circular Logo Header */}
-            <div className={styles.logoWrap}>
+            {/* Animated Erine GIF Header (Blends seamlessly with web background) */}
+            <div className={styles.gifHeroWrap}>
               <img
-                src="https://images.jkt48connect.com/cavallery/images/2026/09/cf207d2f32384a39.jpg"
-                alt="Cavallery Logo"
-                className={styles.logoImg}
+                src="/uploads/cavallery/images/2026/12/1797229949239_Erine_JKT48.gif"
+                alt="Erine JKT48"
+                className={styles.gifHeroImg}
+                onError={(e) => {
+                  const img = e.currentTarget;
+                  if (!img.dataset.fallback) {
+                    img.dataset.fallback = "1";
+                    img.src = "https://images.jkt48connect.com/cavallery/images/2026/09/cf207d2f32384a39.jpg";
+                  }
+                }}
               />
             </div>
 

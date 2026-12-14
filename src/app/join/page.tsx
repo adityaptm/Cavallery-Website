@@ -57,8 +57,10 @@ export default function JoinPage() {
   // Active Selected Recruitment Modal State
   const [activeRecruitment, setActiveRecruitment] = useState<Recruitment | null>(null);
   const [activeQuestions, setActiveQuestions] = useState<RecruitmentQuestion[]>([]);
+  const [initialDivisionForForm, setInitialDivisionForForm] = useState<string>("");
   const [loadingQuestions, setLoadingQuestions] = useState(false);
   const [loadError, setLoadError] = useState("");
+  const [fetchError, setFetchError] = useState("");
   const [masterData, setMasterData] = useState<JoinPageMasterData>(
     DEFAULT_JOIN_PAGE_MASTER_DATA
   );
@@ -69,38 +71,21 @@ export default function JoinPage() {
 
   const loadActiveRecruitments = useCallback(async () => {
     setLoading(true);
+    setFetchError("");
     try {
-      // 1. Coba ambil dari endpoint active recruitments (termasuk yang statusnya ditutup)
       const res = await fetch("/api/recruitment/active?include_closed=1&t=" + Date.now());
-      if (res.ok) {
-        const json = await res.json();
-        if (json.success && Array.isArray(json.data) && json.data.length > 0) {
-          setRecruitments(json.data);
-          return;
-        }
+      if (!res.ok) {
+        throw new Error("Gagal memuat data pendaftaran dari server.");
       }
-
-      // 2. Fallback: ambil semua rekrutmen jika active kosong
-      const fallbackRes = await fetch("/api/recruitment?t=" + Date.now());
-      if (fallbackRes.ok) {
-        const json = await fallbackRes.json();
-        if (json.success && Array.isArray(json.data)) {
-          const mapped = json.data.map((r: any) => ({
-            id: r.id === "member" ? 1 : r.id === "admin" ? 2 : 3,
-            title: r.title,
-            slug: r.id,
-            role_id: r.id,
-            description: r.description,
-            banner_url: null,
-            start_date: null,
-            end_date: null,
-            is_active: Boolean(r.is_open),
-          }));
-          setRecruitments(mapped);
-        }
+      const json = await res.json();
+      if (json.success && Array.isArray(json.data)) {
+        setRecruitments(json.data);
+        return;
       }
+      throw new Error(json.message || "Data pendaftaran tidak tersedia.");
     } catch (err: any) {
       console.error("Gagal memuat rekrutmen:", err);
+      setFetchError(err?.message || "Gagal memuat data recruitment. Silakan coba lagi.");
     } finally {
       setLoading(false);
     }
@@ -118,8 +103,9 @@ export default function JoinPage() {
       .catch(() => {});
   }, [loadActiveRecruitments]);
 
-  // Buka Form Rekrutmen Tertentu
-  const handleOpenForm = async (rec: Recruitment) => {
+  // Buka Form Rekrutmen Tertentu (dipanggil dari detail divisi)
+  const handleOpenForm = async (rec: Recruitment, preselectedDivision = "") => {
+    setInitialDivisionForForm(preselectedDivision);
     setActiveRecruitment(rec);
     setLoadingQuestions(true);
     setLoadError("");
@@ -141,9 +127,19 @@ export default function JoinPage() {
     }
   };
 
+  const handleOpenDivisionApply = (divisionName: string) => {
+    const adminRec =
+      recruitments.find((r) => r.role_id === "admin" && Boolean(r.is_active)) ||
+      recruitments.find((r) => r.role_id === "admin");
+    if (adminRec && Boolean(adminRec.is_active)) {
+      handleOpenForm(adminRec, divisionName);
+    }
+  };
+
   const handleCloseModal = () => {
     setActiveRecruitment(null);
     setActiveQuestions([]);
+    setInitialDivisionForForm("");
     setLoadError("");
   };
 
@@ -170,6 +166,34 @@ export default function JoinPage() {
           <div className={styles.loadingWrapper}>
             <i className="bx bx-loader-alt bx-spin" />
             <p>Memuat informasi recruitment...</p>
+          </div>
+        ) : fetchError ? (
+          <div
+            style={{
+              padding: "3rem 1.5rem",
+              textAlign: "center",
+              background: "var(--surface, rgba(24, 20, 18, 0.7))",
+              borderRadius: "18px",
+              border: "1px solid rgba(239, 68, 68, 0.35)",
+              maxWidth: "560px",
+              margin: "2rem auto",
+            }}
+          >
+            <i className="bx bx-error-circle" style={{ fontSize: "2.8rem", color: "#ef4444" }} />
+            <h3 style={{ margin: "12px 0 6px", color: "var(--fg, #f5efe6)" }}>
+              Gagal Memuat Data Pendaftaran
+            </h3>
+            <p style={{ margin: "0 0 18px", color: "var(--fg-muted, #a3978c)", fontSize: "0.92rem" }}>
+              {fetchError}
+            </p>
+            <button
+              type="button"
+              className={styles.applyBtn}
+              style={{ maxWidth: "200px", margin: "0 auto" }}
+              onClick={loadActiveRecruitments}
+            >
+              <i className="bx bx-refresh" /> Coba Lagi
+            </button>
           </div>
         ) : recruitments.length === 0 ? (
           <div
@@ -228,7 +252,9 @@ export default function JoinPage() {
 
                   <h3 className={styles.roleTitle}>{rec.title}</h3>
                   <p className={styles.roleDesc}>
-                    {rec.description || "Pendaftaran resmi komunitas Cavallery."}
+                    {roleKey === "admin"
+                      ? "Pendaftaran resmi pengurus/admin Cavallery: lapangan & event, media, kreatif, eSports, komunitas, atau usulan Anda sendiri."
+                      : rec.description || "Pendaftaran resmi komunitas Cavallery."}
                   </p>
 
                   <div className={styles.perksList}>
@@ -240,21 +266,6 @@ export default function JoinPage() {
                       </div>
                     ))}
                   </div>
-
-                  <button
-                    type="button"
-                    className={`${styles.applyBtn} ${!isOpen ? styles.btnDisabled : ""}`}
-                    disabled={!isOpen}
-                    onClick={() => handleOpenForm(rec)}
-                  >
-                    {isOpen ? (
-                      <>
-                        Daftar Sekarang <i className="bx bx-right-arrow-alt" />
-                      </>
-                    ) : (
-                      "Pendaftaran Ditutup"
-                    )}
-                  </button>
                 </div>
               );
             })}
@@ -286,10 +297,10 @@ export default function JoinPage() {
               <i className="bx bx-check-shield" style={{ color: "var(--cv-orange, #ff6b1a)" }} />
               Syarat pendaftaran
             </h2>
-            <ul
+            <ol
               style={{
                 margin: 0,
-                paddingLeft: "20px",
+                paddingLeft: "22px",
                 display: "flex",
                 flexDirection: "column",
                 gap: "10px",
@@ -298,10 +309,14 @@ export default function JoinPage() {
                 lineHeight: 1.6,
               }}
             >
-              {masterData.requirements.map((req, idx) => (
-                <li key={idx}>{req}</li>
-              ))}
-            </ul>
+              {masterData.requirements.map((req, idx) => {
+                const displayReq =
+                  idx === 3 && masterData.kasNominalNote
+                    ? `${req} (Standar minimum saat ini: ${masterData.kasNominalNote})`
+                    : req;
+                return <li key={idx}>{displayReq}</li>;
+              })}
+            </ol>
           </section>
 
           {/* 2. PILIH DIVISI */}
@@ -380,7 +395,7 @@ export default function JoinPage() {
                     >
                       {div.subDivisions.join(" · ")}
                     </div>
-                    {isExpanded && div.tasks && (
+                    {isExpanded && (
                       <div
                         style={{
                           marginTop: "6px",
@@ -389,9 +404,44 @@ export default function JoinPage() {
                           fontSize: "0.84rem",
                           color: "var(--fg-muted, #d6cdc4)",
                           lineHeight: 1.55,
+                          display: "flex",
+                          flexDirection: "column",
+                          gap: "12px",
                         }}
                       >
-                        {div.tasks}
+                        {div.tasks && <div>{div.tasks}</div>}
+                        {recruitments.some((r) => r.role_id === "admin" && Boolean(r.is_active)) && (
+                          <span
+                            role="button"
+                            tabIndex={0}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleOpenDivisionApply(div.name);
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" || e.key === " ") {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                handleOpenDivisionApply(div.name);
+                              }
+                            }}
+                            style={{
+                              alignSelf: "flex-start",
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: "6px",
+                              padding: "9px 16px",
+                              borderRadius: "10px",
+                              background: "var(--cv-orange, #ff6b1a)",
+                              color: "#ffffff",
+                              fontWeight: 800,
+                              fontSize: "0.84rem",
+                              cursor: "pointer",
+                            }}
+                          >
+                            Daftar di sini <i className="bx bx-right-arrow-alt" />
+                          </span>
+                        )}
                       </div>
                     )}
                   </button>
@@ -671,6 +721,7 @@ export default function JoinPage() {
               <DynamicRecruitmentForm
                 recruitment={activeRecruitment}
                 questions={activeQuestions}
+                initialDivision={initialDivisionForForm}
                 onCancel={handleCloseModal}
               />
             )}
