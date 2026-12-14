@@ -2042,14 +2042,15 @@ export default function CavalleryKasPage() {
   if (!sessionUser) {
     return (
       <div className={styles.page}>
-        <div className={styles.container}>
-          <div className={`glassCard ${styles.authCard}`}>
-            {/* Animated Erine GIF Header (Blends seamlessly with web background) */}
-            <div className={styles.gifHeroWrap}>
+        <div className={styles.authSplitContainer}>
+          {/* Kolom Kiri: Panel Animasi GIF Erine */}
+          <div className={styles.authGifPanel}>
+            <div className={styles.authGifBrand}>CAVALLERY</div>
+            <div className={styles.authGifFrame}>
               <img
                 src="/uploads/cavallery/images/2026/12/1797229949239_Erine_JKT48.gif"
-                alt="Erine JKT48"
-                className={styles.gifHeroImg}
+                alt="Animasi Erine JKT48"
+                className={styles.authGifImg}
                 onError={(e) => {
                   const img = e.currentTarget;
                   if (!img.dataset.fallback) {
@@ -2059,6 +2060,20 @@ export default function CavalleryKasPage() {
                 }}
               />
             </div>
+            <div className={styles.authGifBadge}>CHECKMATE!</div>
+          </div>
+
+          {/* Kolom Kanan: Form Login / Daftar Kas (Tetap Pakai Kode & Logo Cavallery Asli) */}
+          <div className={styles.authFormPanel}>
+            <div className={`glassCard ${styles.authCard}`}>
+              {/* Circular Logo Header */}
+              <div className={styles.logoWrap}>
+                <img
+                  src="https://images.jkt48connect.com/cavallery/images/2026/09/cf207d2f32384a39.jpg"
+                  alt="Cavallery Logo"
+                  className={styles.logoImg}
+                />
+              </div>
 
             <h1 className={styles.brandTitle}>Cavallery</h1>
 
@@ -2673,6 +2688,7 @@ export default function CavalleryKasPage() {
               Jika terjadi kendala, kehilangan, perubahan atau ketidaksesuaian
               data, dapat menghubungi admin Cavallery.
             </div>
+          </div>
           </div>
         </div>
       </div>
