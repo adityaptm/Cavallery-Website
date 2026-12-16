@@ -11,12 +11,14 @@ interface ExclusiveStockViewProps {
 export default function ExclusiveStockView({ exclusiveId = "EX79CB" }: ExclusiveStockViewProps) {
   const [selectedDate, setSelectedDate] = useState<string>("");
   const [data, setData] = useState<Jkt48ExclusiveFlattenedResponse | null>(null);
+  const [authNotice, setAuthNotice] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string>("");
 
   const fetchData = useCallback(async (date: string) => {
     setLoading(true);
     setError("");
+    setAuthNotice("");
     try {
       const url = `/api/jkt48/exclusives?id=${encodeURIComponent(exclusiveId)}${
         date ? `&date=${encodeURIComponent(date)}` : ""
@@ -26,6 +28,7 @@ export default function ExclusiveStockView({ exclusiveId = "EX79CB" }: Exclusive
       if (!res.ok || !json.success) {
         throw new Error(json.error || "Gagal memuat status ketersediaan tiket eksklusif.");
       }
+      if (json.auth_notice) setAuthNotice(json.auth_notice);
       setData(json.data);
     } catch (err: any) {
       setError(err?.message || "Tidak dapat memuat stok eksklusif.");
@@ -134,7 +137,7 @@ export default function ExclusiveStockView({ exclusiveId = "EX79CB" }: Exclusive
         {/* Sessions Grid */}
         {loading ? (
           <div style={{ padding: "40px", textAlign: "center", color: "#78716c" }}>
-            <i className="bx bx-loader-alt bx-spin" style={{ fontSize: "2rem", color: "#dc2626" }} />
+            <i className="bx bx-loader-alt bx-spin" style={{ fontSize: "2rem", color: "var(--cv-orange, #ff6b1a)" }} />
             <p style={{ marginTop: "10px", fontSize: "0.9rem" }}>Memeriksa slot tiket Erine...</p>
           </div>
         ) : error ? (
@@ -151,8 +154,10 @@ export default function ExclusiveStockView({ exclusiveId = "EX79CB" }: Exclusive
           </div>
         ) : !data || data.sessions.length === 0 ? (
           <div className={styles.emptyNotice}>
-            <i className="bx bx-calendar-x" style={{ fontSize: "2rem", color: "#a8a29e", marginBottom: "8px", display: "block" }} />
-            Tidak ada jadwal sesi eksklusif untuk Erine pada tanggal ini.
+            <i className="bx bx-info-circle" style={{ fontSize: "2rem", color: "var(--cv-orange, #ff6b1a)", marginBottom: "8px", display: "block" }} />
+            {authNotice
+              ? authNotice
+              : "Tidak ada jadwal sesi eksklusif untuk Erine pada tanggal ini."}
           </div>
         ) : (
           <div className={styles.sessionsGrid}>

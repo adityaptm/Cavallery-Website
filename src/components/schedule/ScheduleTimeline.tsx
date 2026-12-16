@@ -18,7 +18,7 @@ export default function ScheduleTimeline() {
   const [error, setError] = useState<string>("");
 
   // Filter mode: "month" | "upcoming" | "completed" | "all"
-  const [activeTab, setActiveTab] = useState<"month" | "upcoming" | "completed" | "all">("all");
+  const [activeTab, setActiveTab] = useState<"month" | "upcoming" | "completed" | "all">("month");
   const [selectedMonth, setSelectedMonth] = useState<string>("all");
 
   // Modal Detail State

@@ -103,6 +103,23 @@ export async function GET(req: NextRequest) {
     });
   } catch (error: any) {
     const status = error instanceof Jkt48ApiError ? error.status : 500;
+    const isAuthErr = status === 401 || status === 403 || String(error?.message || "").toLowerCase().includes("autentikasi");
+    if (isAuthErr) {
+      // Return graceful empty response with purchase_url so UI remains usable without crashing
+      const id = (new URL(req.url).searchParams.get("id") || "EX79CB").trim();
+      return NextResponse.json({
+        success: true,
+        auth_notice:
+          "Stok sesi real-time memerlukan paket JKT48Connect API yang mendukung endpoint exclusives. Anda tetap dapat mengecek ketersediaan langsung di website resmi JKT48.",
+        data: {
+          sales_status: "open",
+          summary: { total_sessions: 0, total_available: 0, total_sold_out: 0 },
+          sessions: [],
+          purchase_url: `https://jkt48.com/purchase/exclusive?code=${encodeURIComponent(id)}`,
+          flattened: [],
+        },
+      });
+    }
     return NextResponse.json(
       {
         success: false,

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminSessionFromReq } from "@/lib/auth";
 import { getSubmissionDetail, updateSubmissionStatus } from "@/lib/dynamicRecruitment";
+import { moveToTrash } from "@/lib/trash";
 import { query } from "@/lib/mysql";
 
 export const dynamic = "force-dynamic";
@@ -85,22 +86,17 @@ export async function DELETE(
       return NextResponse.json({ success: false, message: "ID tidak valid" }, { status: 400 });
     }
 
-    // Backup to trash before deleting
+    // Backup to admin_trash before deleting
     const detail = await getSubmissionDetail(subId);
     if (detail) {
       try {
-        await query(
-          `INSERT INTO \`trash_records\` 
-            (\`source_table\`, \`record_id\`, \`title\`, \`data_payload\`, \`deleted_by\`, \`deleted_at\`)
-           VALUES (?, ?, ?, ?, ?, NOW())`,
-          [
-            "recruitment_submissions",
-            subId,
-            `Pendaftar: ${detail.full_name} (${detail.role_id})`,
-            JSON.stringify(detail),
-            admin.username || "admin",
-          ]
-        );
+        await moveToTrash({
+          entity_type: "recruitment_submissions",
+          entity_id: subId,
+          title: `Pendaftar: ${detail.full_name} (${detail.role_id})`,
+          payload: detail,
+          deleted_by: admin.username || admin.nama || "admin",
+        });
       } catch {
         // Ignore trash error
       }

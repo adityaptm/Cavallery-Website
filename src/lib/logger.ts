@@ -23,6 +23,39 @@ export interface LoginLog {
 const inMemoryActivityLogs: ActivityLog[] = [];
 const inMemoryLoginLogs: LoginLog[] = [];
 
+let logTablesEnsured = false;
+async function ensureLogTables(): Promise<void> {
+  if (!isMySqlConfigured() || logTablesEnsured) return;
+  try {
+    await query(`
+      CREATE TABLE IF NOT EXISTS \`activity_logs\` (
+        \`id\` INT AUTO_INCREMENT PRIMARY KEY,
+        \`username\` VARCHAR(100) NOT NULL DEFAULT 'admin',
+        \`action\` VARCHAR(150) NOT NULL,
+        \`module\` VARCHAR(100) NOT NULL,
+        \`details\` TEXT NULL,
+        \`ip_address\` VARCHAR(64) NULL,
+        \`created_at\` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        INDEX \`idx_act_created\` (\`created_at\`)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    `);
+    await query(`
+      CREATE TABLE IF NOT EXISTS \`login_logs\` (
+        \`id\` INT AUTO_INCREMENT PRIMARY KEY,
+        \`username\` VARCHAR(100) NOT NULL DEFAULT 'unknown',
+        \`status\` VARCHAR(20) NOT NULL DEFAULT 'success',
+        \`ip_address\` VARCHAR(64) NULL,
+        \`user_agent\` VARCHAR(255) NULL,
+        \`created_at\` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        INDEX \`idx_login_created\` (\`created_at\`)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    `);
+    logTablesEnsured = true;
+  } catch (err: any) {
+    console.warn("[ensureLogTables] notice:", err?.message);
+  }
+}
+
 export async function logActivity({
   username,
   action,
@@ -33,6 +66,7 @@ export async function logActivity({
   const timestamp = new Date().toISOString().slice(0, 19).replace("T", " ");
   if (isMySqlConfigured()) {
     try {
+      await ensureLogTables();
       await query(
         `INSERT INTO activity_logs (username, action, module, details, ip_address, created_at)
          VALUES (?, ?, ?, ?, ?, ?)`,
@@ -66,6 +100,7 @@ export async function logLogin({
   const timestamp = new Date().toISOString().slice(0, 19).replace("T", " ");
   if (isMySqlConfigured()) {
     try {
+      await ensureLogTables();
       await query(
         `INSERT INTO login_logs (username, status, ip_address, user_agent, created_at)
          VALUES (?, ?, ?, ?, ?)`,

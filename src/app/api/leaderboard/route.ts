@@ -22,9 +22,11 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({
       success: true,
+      status: true,
       game: gameInfo.slug,
       title: gameInfo.title,
       leaderboard,
+      data: leaderboard,
     });
   } catch (error: any) {
     console.error("[GET /api/leaderboard error]:", error);

@@ -167,6 +167,10 @@ export async function restoreTrashItem(id: number, restored_by = "Admin"): Promi
   else if (entity_type === "funfacts") targetTable = "funfacts";
   else if (entity_type === "kabesha") targetTable = "kabesha";
   else if (entity_type === "youtube") targetTable = "youtube_videos";
+  else if (entity_type === "recruitment_submissions") targetTable = "recruitment_submissions";
+  else if (entity_type === "recruitments") targetTable = "recruitments";
+  else if (entity_type === "tickets") targetTable = "tickets";
+  else if (entity_type === "role_applications") targetTable = "role_applications";
 
   if (isMySqlConfigured()) {
     try {

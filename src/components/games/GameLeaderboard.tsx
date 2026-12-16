@@ -88,11 +88,12 @@ export default function GameLeaderboard() {
       const dataStats = await resStats.json();
       const dataLeaderboard = await resLeaderboard.json();
 
-      if (dataStats.status && dataStats.stats) {
+      if ((dataStats.success || dataStats.status) && dataStats.stats) {
         setStats(dataStats.stats);
       }
-      if (dataLeaderboard.status && Array.isArray(dataLeaderboard.data)) {
-        setLeaderboard(dataLeaderboard.data);
+      const lbRows = dataLeaderboard.leaderboard || dataLeaderboard.data;
+      if ((dataLeaderboard.success || dataLeaderboard.status) && Array.isArray(lbRows)) {
+        setLeaderboard(lbRows);
       }
     } catch (err: unknown) {
       console.error("Gagal memuat data leaderboard:", err);
@@ -104,6 +105,13 @@ export default function GameLeaderboard() {
 
   useEffect(() => {
     fetchData();
+    const interval = setInterval(fetchData, 15000);
+    const onFocus = () => fetchData();
+    window.addEventListener("focus", onFocus);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener("focus", onFocus);
+    };
   }, [fetchData]);
 
   const formatDate = (isoString: string) => {

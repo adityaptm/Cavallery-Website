@@ -20,6 +20,7 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({
       success: true,
+      status: true,
       game: gameInfo.slug,
       title: gameInfo.title,
       stats,
