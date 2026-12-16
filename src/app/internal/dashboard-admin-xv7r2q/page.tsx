@@ -8,6 +8,7 @@ import AdminPassionBackground from "@/components/admin/AdminPassionBackground";
 import RecruitmentAdminManager from "@/components/admin/RecruitmentAdminManager";
 import RoleApplicationsManager from "@/components/admin/RoleApplicationsManager";
 import GameBannersManager from "@/components/admin/GameBannersManager";
+import TicketsManagerPanel from "@/components/admin/TicketsManagerPanel";
 
 const api = (path: string) => (path.startsWith("/api") ? path : `/api${path}`);
 
@@ -11288,8 +11289,6 @@ export default function AdminPage() {
               <span
                 className={styles.adminBadge}
                 style={{
-                  display: "inline-flex",
-                  alignItems: "center",
                   gap: 6,
                   padding: "4px 12px",
                   borderRadius: 20,
@@ -11320,7 +11319,7 @@ export default function AdminPage() {
             : active === "bot"        ? <BotManager onNavigate={navigate} />
             : active === "botmedia"   ? <BotMediaManager onNavigate={navigate} />
             : active === "linechat"   ? <AdminErrorBoundary moduleName="Live Chat LINE"><LineChatManager /></AdminErrorBoundary>
-            : active === "tickets"    ? <TicketsManager />
+            : active === "tickets"    ? <AdminErrorBoundary moduleName="Tickets & Kritik Saran"><TicketsManagerPanel /></AdminErrorBoundary>
             : active === "calendar"   ? <CalendarManager />
             : active === "updates"    ? <UpdatesManager />
             : active === "vcschedule" ? <VcScheduleManager />

@@ -6,6 +6,7 @@ import * as htmlToImage from "html-to-image";
 import styles from "./page.module.css";
 import { getMemberBadge } from "@/lib/badges";
 import RoleApplicationPanel from "@/components/kas/RoleApplicationPanel";
+import KritikSaranPanel from "@/components/kas/KritikSaranPanel";
 
 const PLATFORMS = ["LINE", "X (Twitter)", "Instagram", "TikTok", "Discord"];
 
@@ -164,7 +165,7 @@ export default function CavalleryKasPage() {
   // Logged-in Dashboard State
   const [showVerifyModal, setShowVerifyModal] = useState(false);
   const [portalTab, setPortalTab] = useState<
-    "bayar" | "riwayat" | "kupon" | "donasi" | "war" | "daftar"
+    "bayar" | "riwayat" | "kupon" | "donasi" | "war" | "daftar" | "kritik"
   >("bayar");
   const [initialDaftarDivisi, setInitialDaftarDivisi] = useState<string>("");
 
@@ -3085,6 +3086,14 @@ export default function CavalleryKasPage() {
                 <span>Daftar Tim</span>
               </button>
             )}
+            <button
+              type="button"
+              className={`${styles.navPillBtn} ${portalTab === "kritik" ? styles.navPillBtnActive : ""}`}
+              onClick={() => setPortalTab("kritik")}
+            >
+              <i className="bx bx-message-rounded-dots" />
+              <span>Kritik &amp; Saran</span>
+            </button>
           </div>
 
           <button
@@ -5656,6 +5665,11 @@ export default function CavalleryKasPage() {
             styles={styles}
             initialDivision={initialDaftarDivisi}
           />
+        )}
+
+        {/* ── TAB 6: KRITIK & SARAN (TERINTEGRASI TIKET ADMIN) ── */}
+        {portalTab === "kritik" && (
+          <KritikSaranPanel sessionUser={sessionUser} styles={styles} />
         )}
 
         {/* ══════════════════════════════════════════════════════════════════ */}

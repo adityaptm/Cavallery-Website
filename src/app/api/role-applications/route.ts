@@ -167,3 +167,52 @@ export async function POST(req: NextRequest) {
     );
   }
 }
+
+// DELETE: Allow member to cancel/delete their own application
+export async function DELETE(req: NextRequest) {
+  try {
+    const session = getUserSessionFromReq(req);
+    if (!session || session.type !== "anggota") {
+      return NextResponse.json(
+        { status: false, message: "Unauthorized" },
+        { status: 401 }
+      );
+    }
+
+    if (!isMySqlConfigured()) {
+      return NextResponse.json(
+        { status: false, message: "Database belum terkonfigurasi" },
+        { status: 503 }
+      );
+    }
+
+    await ensureRoleApplicationsTable();
+    const id = Number(req.nextUrl.searchParams.get("id"));
+    if (!id || Number.isNaN(id)) {
+      return NextResponse.json({ status: false, message: "ID tidak valid" }, { status: 400 });
+    }
+
+    const res: any = await query(
+      "DELETE FROM `role_applications` WHERE `id` = ? AND `anggota_id` = ?",
+      [id, session.id]
+    );
+
+    if (!res || res.affectedRows === 0) {
+      return NextResponse.json(
+        { status: false, message: "Data pendaftaran tidak ditemukan" },
+        { status: 404 }
+      );
+    }
+
+    return NextResponse.json({
+      status: true,
+      message: "Pendaftaran berhasil dibatalkan dan dihapus.",
+    });
+  } catch (error: any) {
+    console.error("DELETE /api/role-applications error:", error);
+    return NextResponse.json(
+      { status: false, message: error?.message || "Gagal menghapus pendaftaran" },
+      { status: 500 }
+    );
+  }
+}

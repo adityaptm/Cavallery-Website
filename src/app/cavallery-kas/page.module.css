@@ -4604,6 +4604,96 @@
 
 /* ── RESPONSIVE MOBILE KTA MODAL ── */
 @media (max-width: 640px) {
+  .page {
+    padding: calc(var(--nav-h, 72px) + 16px) 10px 64px;
+    overflow-x: hidden;
+  }
+
+  .containerDashboard {
+    gap: 14px;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .memberCard {
+    padding: 16px 14px;
+    border-radius: 18px;
+  }
+
+  .memberCardBody {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 12px;
+  }
+
+  .memberAvatarCircle {
+    width: 72px;
+    height: 72px;
+    min-width: 72px;
+    font-size: 1.8rem;
+  }
+
+  .memberCodeRow {
+    margin: 4px auto 0;
+  }
+
+  .memberTtlRow {
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .navPillsCard {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 10px;
+  }
+
+  .navTabsScrollTrack {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 4px;
+  }
+
+  .navPillBtn {
+    flex: 0 0 auto;
+    padding: 8px 12px;
+    font-size: 0.78rem;
+    white-space: nowrap;
+  }
+
+  .logoutOutlineBtn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .dashCard {
+    padding: 20px 14px;
+    border-radius: 18px;
+  }
+
+  .title {
+    font-size: 1.3rem;
+  }
+
+  .qrisImg {
+    max-width: 220px;
+    width: 100%;
+    height: auto;
+  }
+
+  .communityKasSummaryCard {
+    padding: 16px 14px;
+  }
+
+  .communityKasHeader {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
   .ktaModalOverlay {
     padding-top: calc(var(--nav-h, 72px) + env(safe-area-inset-top, 0px) + 12px);
     padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 24px);

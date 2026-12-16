@@ -123,6 +123,22 @@ export default function RoleApplicationPanel({
     (app) => app.role_type === roleType && app.status === "diproses"
   );
 
+  const handleCancelApplication = async (id: number) => {
+    if (!window.confirm("Batalkan dan hapus pengajuan ini?")) return;
+    try {
+      const res = await fetch(`/api/role-applications?id=${id}`, { method: "DELETE" });
+      const json = await res.json();
+      if (json.status) {
+        setAlert({ type: "success", msg: "Pengajuan berhasil dihapus." });
+        fetchApplications();
+      } else {
+        setAlert({ type: "error", msg: json.message || "Gagal menghapus pengajuan." });
+      }
+    } catch {
+      setAlert({ type: "error", msg: "Terjadi kesalahan koneksi." });
+    }
+  };
+
   const handleAdminAnswerChange = (fieldKey: string, val: string) => {
     setAdminAnswers((prev) => ({ ...prev, [fieldKey]: val }));
   };
@@ -1043,6 +1059,7 @@ export default function RoleApplicationPanel({
                     style={{
                       display: "flex",
                       justifyContent: "space-between",
+                      alignItems: "center",
                       flexWrap: "wrap",
                       gap: 8,
                       fontSize: "0.72rem",
@@ -1051,21 +1068,39 @@ export default function RoleApplicationPanel({
                       paddingTop: 8,
                     }}
                   >
-                    <span>
-                      Diajukan:{" "}
-                      {app.created_at
-                        ? new Date(app.created_at).toLocaleDateString("id-ID", {
-                            day: "numeric",
-                            month: "short",
-                            year: "numeric",
-                          })
-                        : "-"}
-                    </span>
-                    {app.reviewed_by && (
+                    <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
                       <span>
-                        Ditinjau oleh: <strong>{app.reviewed_by}</strong>
+                        Diajukan:{" "}
+                        {app.created_at
+                          ? new Date(app.created_at).toLocaleDateString("id-ID", {
+                              day: "numeric",
+                              month: "short",
+                              year: "numeric",
+                            })
+                          : "-"}
                       </span>
-                    )}
+                      {app.reviewed_by && (
+                        <span>
+                          Ditinjau oleh: <strong>{app.reviewed_by}</strong>
+                        </span>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleCancelApplication(app.id)}
+                      style={{
+                        background: "rgba(239, 68, 68, 0.1)",
+                        border: "1px solid rgba(239, 68, 68, 0.3)",
+                        color: "#ef4444",
+                        padding: "4px 10px",
+                        borderRadius: 6,
+                        fontSize: "0.72rem",
+                        fontWeight: 700,
+                        cursor: "pointer",
+                      }}
+                    >
+                      Hapus
+                    </button>
                   </div>
                 </div>
               );

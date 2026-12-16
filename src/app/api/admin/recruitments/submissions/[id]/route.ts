@@ -109,6 +109,18 @@ export async function DELETE(
     const res: any = await query("DELETE FROM recruitment_submissions WHERE id = ?", [subId]);
     const ok = Boolean(res && res.affectedRows > 0);
 
+    // Sinkronkan hapus ke role_applications jika berasal dari pendaftar yang sama
+    if (detail) {
+      try {
+        await query(
+          `DELETE FROM \`role_applications\`
+           WHERE (\`nama_anggota\` = ? OR (\`id_line\` IS NOT NULL AND \`id_line\` = ?))
+             AND (\`divisi\` = ? OR \`alasan\` = ?)`,
+          [detail.full_name || "", detail.line_id || "", detail.division || "", detail.reason || ""]
+        );
+      } catch {}
+    }
+
     if (!ok) {
       return NextResponse.json({ success: false, message: "Gagal menghapus pendaftar." }, { status: 500 });
     }
