@@ -332,16 +332,17 @@
   align-items: center;
   gap: 6px;
   white-space: nowrap;
+  flex-wrap: wrap;
 }
 
 .btnActionEdit {
-  padding: 6px 12px;
+  padding: 6px 10px;
   border-radius: var(--cv-radius-sm);
   border: 1px solid rgba(59, 130, 246, 0.35);
   background: rgba(59, 130, 246, 0.1);
   color: #60a5fa;
   font-weight: 700;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -356,13 +357,13 @@
 }
 
 .btnActionDeactivate {
-  padding: 6px 12px;
+  padding: 6px 10px;
   border-radius: var(--cv-radius-sm);
   border: 1px solid rgba(156, 163, 175, 0.4);
   background: rgba(156, 163, 175, 0.1);
   color: var(--fg-muted);
   font-weight: 700;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -377,13 +378,13 @@
 }
 
 .btnActionActivate {
-  padding: 6px 12px;
+  padding: 6px 10px;
   border-radius: var(--cv-radius-sm);
   border: 1px solid rgba(16, 185, 129, 0.4);
   background: rgba(16, 185, 129, 0.1);
   color: #10b981;
   font-weight: 700;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -978,6 +979,37 @@
   }
   .pageTitle {
     font-size: 1.2rem !important;
+  }
+  
+  .btnActionEdit,
+  .btnActionDeactivate,
+  .btnActionActivate {
+    padding: 4px 6px;
+    font-size: 0.65rem;
+  }
+
+  .btnActionDelete {
+    padding: 4px 6px;
+  }
+}
+
+/* ── Mobile Responsive Action Button Fixes ── */
+@media (max-width: 768px) {
+  .btnActionEdit,
+  .btnActionDeactivate,
+  .btnActionActivate {
+    padding: 5px 8px;
+    font-size: 0.7rem;
+    gap: 3px;
+  }
+
+  .btnActionDelete {
+    padding: 5px 7px;
+    font-size: 0.85rem;
+  }
+
+  .actionButtonGroup {
+    gap: 4px;
   }
 }
 

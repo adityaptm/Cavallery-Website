@@ -344,6 +344,7 @@
   align-items: center;
   gap: 4px;
   flex: none;
+  flex-wrap: wrap;
 }
 
 /* ── Form Modal ──────────────────────────────────────────────── */
@@ -523,5 +524,55 @@
   .nodeInfo {
     flex-direction: column;
     gap: 2px;
+  }
+  
+  .cardSection {
+    padding: 16px 12px;
+  }
+
+  .nodeRow {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .nodeLeft {
+    width: 100%;
+  }
+
+  .nodeActions {
+    width: 100%;
+    justify-content: flex-start;
+    gap: 6px;
+  }
+
+  .btnIcon {
+    width: 36px;
+    height: 36px;
+    font-size: 1rem;
+  }
+
+  .toolbarActions {
+    width: 100%;
+  }
+
+  .btnPrimary,
+  .btnGhost {
+    padding: 8px 14px;
+    font-size: 0.8rem;
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .sectionTitle {
+    font-size: 1rem;
+  }
+
+  .btnIcon {
+    width: 32px;
+    height: 32px;
   }
 }
