@@ -516,7 +516,28 @@
 
 @media (max-width: 768px) {
   .page {
-    padding-inline: 14px;
+    padding-inline: 12px;
+    padding-bottom: 48px;
+  }
+  .cardSection {
+    padding: 14px 12px;
+  }
+  .toolbarActions {
+    width: 100%;
+  }
+  .btnPrimary,
+  .btnGhost {
+    padding: 7px 12px;
+    font-size: 0.78rem;
+  }
+  .btnSmall {
+    padding: 4px 8px;
+    font-size: 0.72rem;
+  }
+  .btnIcon {
+    width: 28px;
+    height: 28px;
+    font-size: 0.85rem;
   }
   .settingsGrid {
     grid-template-columns: 1fr;
@@ -524,6 +545,16 @@
   .nodeInfo {
     flex-direction: column;
     gap: 2px;
+    white-space: normal;
+  }
+  .nodeRow {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .nodeActions {
+    width: 100%;
+    justify-content: flex-end;
+    flex-wrap: wrap;
   }
   
   .cardSection {

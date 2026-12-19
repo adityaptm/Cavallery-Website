@@ -218,6 +218,26 @@
     right: 12px;
     bottom: 12px;
   }
+  .sectionWrap {
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+  .sectionHeader {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .btnPrimary,
+  .btnGhost,
+  .btnDanger {
+    padding: 0.42rem 0.75rem;
+    font-size: 0.76rem;
+    white-space: normal;
+    line-height: 1.25;
+  }
+  .formFooter {
+    flex-wrap: wrap;
+  }
 }
 
 /* ── CONTENT SCROLL AREA ────────────────────────────────────── */

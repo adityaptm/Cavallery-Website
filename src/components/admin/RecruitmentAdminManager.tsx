@@ -623,9 +623,11 @@ export default function RecruitmentAdminManager() {
       <div
         style={{
           display: "flex",
-          gap: "12px",
+          flexWrap: "wrap",
+          gap: "8px",
           marginBottom: "20px",
           borderBottom: "1.5px solid var(--border, rgba(255,255,255,0.08))",
+          paddingBottom: "6px",
         }}
       >
         <button
@@ -718,8 +720,8 @@ export default function RecruitmentAdminManager() {
           gap: "14px",
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
-          <span style={{ fontSize: "0.88rem", fontWeight: 700, color: "var(--fg-muted, #a3978c)" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap", width: "100%", maxWidth: "100%" }}>
+          <span style={{ fontSize: "0.84rem", fontWeight: 700, color: "var(--fg-muted, #a3978c)" }}>
             Pilih Rekrutmen:
           </span>
           <select
@@ -729,14 +731,16 @@ export default function RecruitmentAdminManager() {
               if (rec) setSelectedRecruitment(rec);
             }}
             style={{
-              padding: "8px 14px",
+              padding: "8px 12px",
               borderRadius: "10px",
               border: "1.5px solid var(--border, rgba(255,255,255,0.15))",
               background: "var(--surface-2, #1f1a16)",
               color: "var(--fg, #f5efe6)",
-              fontSize: "0.92rem",
+              fontSize: "0.85rem",
               fontWeight: 600,
-              minWidth: "260px",
+              width: "100%",
+              maxWidth: "360px",
+              minWidth: 0,
             }}
           >
             {recruitments.map((r) => (
@@ -768,7 +772,7 @@ export default function RecruitmentAdminManager() {
         </div>
 
         {selectedRecruitment && (
-          <div style={{ display: "flex", gap: "8px" }}>
+          <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", width: "100%" }}>
             <button
               type="button"
               onClick={() => handleToggleRecActive(selectedRecruitment)}

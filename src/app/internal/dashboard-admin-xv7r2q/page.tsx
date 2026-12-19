@@ -9,6 +9,7 @@ import RecruitmentAdminManager from "@/components/admin/RecruitmentAdminManager"
 import RoleApplicationsManager from "@/components/admin/RoleApplicationsManager";
 import GameBannersManager from "@/components/admin/GameBannersManager";
 import TicketsManagerPanel from "@/components/admin/TicketsManagerPanel";
+import LineBotCommandsManager from "@/components/admin/LineBotCommandsManager";
 
 const api = (path: string) => (path.startsWith("/api") ? path : `/api${path}`);
 
@@ -26,7 +27,7 @@ type Section =
   | "dashboard" | "recruitment" | "roleapplications" | "esport"    | "news"     | "timeline" | "gallery"
   | "setlists"  | "stats"       | "youtube"  | "funfacts"
   | "kabesha"   | "media"       | "gamebanners" | "discord"  | "journal"
-  | "bot"       | "botmedia"    | "linechat"   | "tickets"  | "calendar" | "updates" 
+  | "bot"       | "botmedia"    | "linecommands" | "linechat"   | "tickets"  | "calendar" | "updates" 
   | "vcschedule"| "abouterine"  | "anggotakota" | "merch" | "invitations" | "fanart" | "twoshot" | "dengerine"
   | "users"     | "trash"       | "activitylogs"| "loginlogs"   | "visitorlocations";
 
@@ -11075,6 +11076,7 @@ const navGroups: NavGroup[] = [
       { key: "discord",     icon: "bxl-discord-alt", label: "Discord"     },
       { key: "bot",         icon: "bx-bot",          label: "Bot LINE"    },
       { key: "botmedia",    icon: "bx-video-recording", label: "Media Bot LINE" },
+      { key: "linecommands",icon: "bx-command",      label: "Keyword Bot LINE" },
       { key: "linechat",    icon: "bx-chat",           label: "Live Chat LINE" },
       { key: "merch",       icon: "bx-store",        label: "Merchandise" },
       { key: "tickets",     icon: "bx-receipt",      label: "Tickets"     },
@@ -11318,6 +11320,7 @@ export default function AdminPage() {
             : active === "journal"    ? <JournalManager />
             : active === "bot"        ? <BotManager onNavigate={navigate} />
             : active === "botmedia"   ? <BotMediaManager onNavigate={navigate} />
+            : active === "linecommands" ? <AdminErrorBoundary moduleName="Keyword Bot LINE"><LineBotCommandsManager /></AdminErrorBoundary>
             : active === "linechat"   ? <AdminErrorBoundary moduleName="Live Chat LINE"><LineChatManager /></AdminErrorBoundary>
             : active === "tickets"    ? <AdminErrorBoundary moduleName="Tickets & Kritik Saran"><TicketsManagerPanel /></AdminErrorBoundary>
             : active === "calendar"   ? <CalendarManager />

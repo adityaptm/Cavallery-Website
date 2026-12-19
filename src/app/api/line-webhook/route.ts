@@ -7,6 +7,7 @@ import { readBotMedia } from "../bot-media/route";
 import { getAIOrSimiSimiReply } from "@/lib/botConversation";
 import { upsertContact, saveIncomingMessage, getLineProfile } from "@/lib/lineChat";
 import { saveFileToDb } from "@/lib/mysqlStorage";
+import { getAllLineBotCommands } from "@/lib/lineBotCommandsDb";
 
 declare global {
   // eslint-disable-next-line no-var
@@ -207,22 +208,30 @@ async function handleLineEvent(event: any, channelAccessToken: string) {
   // Cek apakah pesan berasal dari grup atau multi-user room
   const isGroupOrRoom = sourceType === "group" || sourceType === "room";
 
-  // Deteksi perintah resmi kas
+  // Deteksi perintah dinamis dari Dashboard Admin (kas, bayar kas, tiket, dll.)
+  const dynamicCommands = (await getAllLineBotCommands()).filter((c) => c.is_active);
+  const matchedDynamicCmd = dynamicCommands.find((cmd) =>
+    cmd.aliases.some((a) => a.toLowerCase().trim() === text)
+  );
+
+  // Deteksi perintah resmi kas (fallback jika belum di-match dinamis)
   const isKasCommand =
-    text === "kas" ||
-    text === "!kas" ||
-    text === "/kas" ||
-    text === "#kas" ||
-    text === "cek kas";
+    !matchedDynamicCmd &&
+    (text === "kas" ||
+      text === "!kas" ||
+      text === "/kas" ||
+      text === "#kas" ||
+      text === "cek kas");
 
   const isBayarKasCommand =
-    text === "bayar kas" ||
-    text === "!bayarkas" ||
-    text === "/bayarkas" ||
-    text === "!bayar kas" ||
-    text === "/bayar kas" ||
-    text === "bayar iuran" ||
-    text === "iuran kas";
+    !matchedDynamicCmd &&
+    (text === "bayar kas" ||
+      text === "!bayarkas" ||
+      text === "/bayarkas" ||
+      text === "!bayar kas" ||
+      text === "/bayar kas" ||
+      text === "bayar iuran" ||
+      text === "iuran kas");
 
   // Deteksi perintah nomor anggota
   const isDirectCavaNo = /^cava[-\s]?\d{1,4}$/i.test(text);
@@ -284,6 +293,7 @@ async function handleLineEvent(event: any, channelAccessToken: string) {
     text === "perintah";
 
   const isSpecialCommand =
+    Boolean(matchedDynamicCmd) ||
     isKasCommand ||
     isBayarKasCommand ||
     isPengumumanCommand ||
@@ -292,14 +302,80 @@ async function handleLineEvent(event: any, channelAccessToken: string) {
     isHelpCommand;
 
   // JIKA DI GRUP ATAU MULTI-USER ROOM:
-  // Hanya balas jika ada kata kunci khusus (kas, video, gambar, help).
+  // Hanya balas jika ada kata kunci khusus (kas, tiket, video, gambar, help).
   // Jangan merespon obrolan bebas/santai (SimiSimi) di grup agar tidak spam!
   if (isGroupOrRoom && !isSpecialCommand) {
     return;
   }
 
+  // 0. Perintah dinamis dari Dashboard Admin (kas, bayar kas, tiket, custom)
+  if (matchedDynamicCmd) {
+    messagePayload = {
+      type: "flex",
+      altText: `${matchedDynamicCmd.title}\n\n${matchedDynamicCmd.description}\n${matchedDynamicCmd.button_url}`,
+      contents: {
+        type: "bubble",
+        size: "kilo",
+        header: {
+          type: "box",
+          layout: "vertical",
+          backgroundColor: "#0F172A",
+          paddingAll: "lg",
+          contents: [
+            {
+              type: "text",
+              text: matchedDynamicCmd.subtitle || "Cavallery Bot",
+              weight: "bold",
+              color: matchedDynamicCmd.header_color || "#FF6B1A",
+              size: "sm",
+            },
+            {
+              type: "text",
+              text: matchedDynamicCmd.title,
+              weight: "bold",
+              color: "#FFFFFF",
+              size: "lg",
+              margin: "xs",
+              wrap: true,
+            },
+          ],
+        },
+        body: {
+          type: "box",
+          layout: "vertical",
+          spacing: "md",
+          contents: [
+            {
+              type: "text",
+              text: matchedDynamicCmd.description || matchedDynamicCmd.title,
+              wrap: true,
+              size: "sm",
+              color: "#475569",
+            },
+          ],
+        },
+        footer: {
+          type: "box",
+          layout: "vertical",
+          spacing: "sm",
+          contents: [
+            {
+              type: "button",
+              style: "primary",
+              color: matchedDynamicCmd.button_color || "#FF6B1A",
+              action: {
+                type: "uri",
+                label: matchedDynamicCmd.button_label.slice(0, 20),
+                uri: matchedDynamicCmd.button_url,
+              },
+            },
+          ],
+        },
+      },
+    };
+  }
   // 1. Perintah: kas
-  if (isKasCommand) {
+  else if (isKasCommand) {
 
     messagePayload = {
       type: "flex",
