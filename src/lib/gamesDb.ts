@@ -229,14 +229,19 @@ export async function getGameLeaderboard(game_slug: string, limit = 10): Promise
       );
 
       if (rows && Array.isArray(rows)) {
-        return rows.map((r, idx) => ({
-          rank: idx + 1,
-          player_name: r.player_name || "Pemain",
-          device_id: r.device_id,
-          score: Number(r.score) || 0,
-          duration_seconds: Number(r.duration_seconds) || 0,
-          created_at: r.created_at ? new Date(r.created_at).toISOString() : new Date().toISOString(),
-        }));
+        return rows.map((r, idx) => {
+          const parsed = r.created_at ? new Date(r.created_at) : null;
+          const iso = parsed && !Number.isNaN(parsed.getTime()) ? parsed.toISOString() : new Date().toISOString();
+          return {
+            rank: idx + 1,
+            player_name: r.player_name || "Pemain",
+            device_id: r.device_id,
+            score: Number(r.score) || 0,
+            duration_seconds: Number(r.duration_seconds) || 0,
+            created_at: iso,
+            played_at: iso,
+          };
+        });
       }
     } catch (err) {
       console.warn("[MySQL] Combined getGameLeaderboard error, trying game_scores directly:", err);
@@ -256,14 +261,19 @@ export async function getGameLeaderboard(game_slug: string, limit = 10): Promise
           [game_slug]
         );
         if (directRows && Array.isArray(directRows)) {
-          return directRows.map((r, idx) => ({
-            rank: idx + 1,
-            player_name: r.player_name || "Pemain",
-            device_id: r.device_id,
-            score: Number(r.score) || 0,
-            duration_seconds: Number(r.duration_seconds) || 0,
-            created_at: r.created_at ? new Date(r.created_at).toISOString() : new Date().toISOString(),
-          }));
+          return directRows.map((r, idx) => {
+            const parsed = r.created_at ? new Date(r.created_at) : null;
+            const iso = parsed && !Number.isNaN(parsed.getTime()) ? parsed.toISOString() : new Date().toISOString();
+            return {
+              rank: idx + 1,
+              player_name: r.player_name || "Pemain",
+              device_id: r.device_id,
+              score: Number(r.score) || 0,
+              duration_seconds: Number(r.duration_seconds) || 0,
+              created_at: iso,
+              played_at: iso,
+            };
+          });
         }
       } catch (errDirect) {
         console.warn("[MySQL] Direct game_scores fallback error:", errDirect);
@@ -278,14 +288,19 @@ export async function getGameLeaderboard(game_slug: string, limit = 10): Promise
           [game_slug, limit]
         );
         if (rows && Array.isArray(rows)) {
-          return rows.map((r, idx) => ({
-            rank: idx + 1,
-            player_name: r.player_name || "Pemain",
-            device_id: r.device_id,
-            score: Number(r.score) || 0,
-            duration_seconds: Number(r.duration_seconds) || 0,
-            created_at: r.created_at ? new Date(r.created_at).toISOString() : new Date().toISOString(),
-          }));
+          return rows.map((r, idx) => {
+            const parsed = r.created_at ? new Date(r.created_at) : null;
+            const iso = parsed && !Number.isNaN(parsed.getTime()) ? parsed.toISOString() : new Date().toISOString();
+            return {
+              rank: idx + 1,
+              player_name: r.player_name || "Pemain",
+              device_id: r.device_id,
+              score: Number(r.score) || 0,
+              duration_seconds: Number(r.duration_seconds) || 0,
+              created_at: iso,
+              played_at: iso,
+            };
+          });
         }
       } catch (err2) {
         console.warn("[MySQL] v_best_scores fallback error:", err2);
@@ -311,14 +326,20 @@ export async function getGameLeaderboard(game_slug: string, limit = 10): Promise
     .sort((a, b) => (Number(b.score) || 0) - (Number(a.score) || 0))
     .slice(0, limit);
 
-  return sorted.map((s, idx) => ({
-    rank: idx + 1,
-    player_name: s.player_name || s.username || "Pemain",
-    device_id: s.device_id || s.player_id,
-    score: Number(s.score) || 0,
-    duration_seconds: Number(s.duration_seconds) || 0,
-    created_at: s.created_at || s.played_at || new Date().toISOString(),
-  }));
+  return sorted.map((s, idx) => {
+    const rawDate = s.played_at || s.created_at;
+    const parsed = rawDate ? new Date(rawDate) : null;
+    const iso = parsed && !Number.isNaN(parsed.getTime()) ? parsed.toISOString() : new Date().toISOString();
+    return {
+      rank: idx + 1,
+      player_name: s.player_name || s.username || "Pemain",
+      device_id: s.device_id || s.player_id,
+      score: Number(s.score) || 0,
+      duration_seconds: Number(s.duration_seconds) || 0,
+      created_at: iso,
+      played_at: iso,
+    };
+  });
 }
 
 /**

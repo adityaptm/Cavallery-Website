@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 
 interface HelpdeskTicket {
@@ -14,6 +14,7 @@ interface HelpdeskTicket {
   status: string;
   feedback?: string | null;
   reviewed_by?: string | null;
+  image_url?: string | null;
 }
 
 const IT_CATEGORIES = [
@@ -37,6 +38,12 @@ export default function HelpdeskPage() {
   const [noAnggota, setNoAnggota] = useState("");
   const [kategori, setKategori] = useState(IT_CATEGORIES[0]);
   const [pesan, setPesan] = useState("");
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [uploadedImageUrl, setUploadedImageUrl] = useState<string | null>(null);
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [alert, setAlert] = useState<{ type: "success" | "error"; msg: string } | null>(null);
 
@@ -74,6 +81,51 @@ export default function HelpdeskPage() {
     fetchTickets();
   }, [fetchTickets]);
 
+  const handleImageChange = async (file: File | null) => {
+    setUploadError(null);
+    if (!file) return;
+
+    const validTypes = ["image/jpeg", "image/png", "image/webp", "image/jpg", "image/gif"];
+    if (!validTypes.includes(file.type)) {
+      setUploadError("Format gambar harus JPG, PNG, WebP, atau GIF.");
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setUploadError("Ukuran gambar maksimal 10 MB.");
+      return;
+    }
+
+    setImageFile(file);
+    const reader = new FileReader();
+    reader.onload = () => setImagePreview(typeof reader.result === "string" ? reader.result : null);
+    reader.readAsDataURL(file);
+
+    setUploadingImage(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await fetch("/api/upload", { method: "POST", body: fd });
+      const json = await res.json();
+      if (!res.ok || !json.status || !json.url) {
+        throw new Error(json.message || "Gagal mengunggah gambar.");
+      }
+      setUploadedImageUrl(json.url);
+    } catch (err: any) {
+      setUploadError(err?.message || "Gagal mengunggah gambar.");
+      setUploadedImageUrl(null);
+    } finally {
+      setUploadingImage(false);
+    }
+  };
+
+  const clearSelectedImage = () => {
+    setImageFile(null);
+    setImagePreview(null);
+    setUploadedImageUrl(null);
+    setUploadError(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setAlert(null);
@@ -84,6 +136,10 @@ export default function HelpdeskPage() {
     }
     if (pesan.trim().length < 10) {
       setAlert({ type: "error", msg: "Jelaskan kendala minimal 10 karakter." });
+      return;
+    }
+    if (uploadingImage) {
+      setAlert({ type: "error", msg: "Tunggu proses unggah gambar selesai terlebih dahulu." });
       return;
     }
 
@@ -98,6 +154,7 @@ export default function HelpdeskPage() {
           kategori,
           divisi: "IT & Webmaster",
           pesan: pesan.trim(),
+          image_url: uploadedImageUrl,
         }),
       });
       const json = await res.json();
@@ -110,6 +167,7 @@ export default function HelpdeskPage() {
         msg: "Tiket bantuan berhasil dikirim ke Divisi IT! Pantau status & tanggapannya di bagian Cek Status Tiket di bawah.",
       });
       setPesan("");
+      clearSelectedImage();
       fetchTickets();
     } catch (err: any) {
       setAlert({ type: "error", msg: err?.message || "Terjadi kesalahan koneksi." });
@@ -276,7 +334,7 @@ export default function HelpdeskPage() {
                   width: "100%",
                   padding: "10px 14px",
                   borderRadius: 10,
-                  background: "rgba(12, 10, 9, 0.65)",
+                  background: "var(--cv-ink-1, rgba(12, 10, 9, 0.65))",
                   border: "1px solid var(--border, rgba(245,239,230,0.18))",
                   color: "var(--fg, #f5efe6)",
                   fontSize: "0.9rem",
@@ -285,10 +343,117 @@ export default function HelpdeskPage() {
               />
             </div>
 
+            <div>
+              <label
+                htmlFor="helpdesk-image-upload"
+                style={{ display: "block", fontSize: "0.8rem", fontWeight: 700, color: "var(--fg, #f5efe6)", marginBottom: 6 }}
+              >
+                Lampiran Screenshot / Gambar (Opsional)
+              </label>
+              <input
+                ref={fileInputRef}
+                id="helpdesk-image-upload"
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                onChange={(e) => handleImageChange(e.target.files?.[0] || null)}
+                style={{ display: "none" }}
+              />
+
+              {!imagePreview ? (
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  style={{
+                    width: "100%",
+                    minHeight: 56,
+                    padding: "14px 16px",
+                    borderRadius: 12,
+                    border: "1.5px dashed var(--border-gold, rgba(255, 107, 26, 0.45))",
+                    background: "var(--cv-orange-soft, rgba(255, 107, 26, 0.08))",
+                    color: "var(--fg, #f5efe6)",
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: 10,
+                    fontSize: "0.88rem",
+                    fontWeight: 600,
+                  }}
+                >
+                  <i className="bx bx-image-add" style={{ fontSize: "1.35rem", color: "var(--cv-orange, #ff6b1a)" }} />
+                  <span>Pilih gambar atau screenshot kendala (JPG, PNG, WebP · maks 10 MB)</span>
+                </button>
+              ) : (
+                <div
+                  style={{
+                    padding: 12,
+                    borderRadius: 12,
+                    border: "1px solid var(--border, rgba(245,239,230,0.18))",
+                    background: "var(--cv-ink-1, rgba(12, 10, 9, 0.65))",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 12,
+                    flexWrap: "wrap",
+                  }}
+                >
+                  <img
+                    src={imagePreview}
+                    alt="Pratinjau lampiran kendala"
+                    style={{
+                      width: 72,
+                      height: 72,
+                      objectFit: "cover",
+                      borderRadius: 8,
+                      border: "1px solid var(--border, rgba(245,239,230,0.16))",
+                      flexShrink: 0,
+                    }}
+                  />
+                  <div style={{ flex: 1, minWidth: 160 }}>
+                    <div style={{ fontSize: "0.85rem", fontWeight: 700, color: "var(--fg, #f5efe6)", wordBreak: "break-word" }}>
+                      {imageFile?.name || "Gambar terlampir"}
+                    </div>
+                    <div style={{ fontSize: "0.78rem", marginTop: 4, color: uploadingImage ? "var(--cv-orange, #ff6b1a)" : uploadedImageUrl ? "#10b981" : "#ef4444" }}>
+                      {uploadingImage
+                        ? "Sedang mengunggah gambar..."
+                        : uploadedImageUrl
+                          ? "Gambar siap dikirim bersama tiket"
+                          : uploadError || "Gagal mengunggah"}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={clearSelectedImage}
+                    style={{
+                      minHeight: 44,
+                      padding: "8px 12px",
+                      borderRadius: 10,
+                      border: "1px solid rgba(239, 68, 68, 0.35)",
+                      background: "rgba(239, 68, 68, 0.12)",
+                      color: "#ef4444",
+                      fontSize: "0.82rem",
+                      fontWeight: 700,
+                      cursor: "pointer",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 6,
+                    }}
+                  >
+                    <i className="bx bx-trash" /> Hapus
+                  </button>
+                </div>
+              )}
+              {uploadError && !imagePreview && (
+                <div style={{ marginTop: 6, fontSize: "0.8rem", color: "#ef4444", fontWeight: 600 }}>
+                  {uploadError}
+                </div>
+              )}
+            </div>
+
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || uploadingImage}
               style={{
+                minHeight: 46,
                 padding: "12px 20px",
                 borderRadius: 12,
                 border: "none",
@@ -296,7 +461,8 @@ export default function HelpdeskPage() {
                 color: "#fff",
                 fontWeight: 800,
                 fontSize: "0.95rem",
-                cursor: "pointer",
+                cursor: submitting || uploadingImage ? "not-allowed" : "pointer",
+                opacity: submitting || uploadingImage ? 0.7 : 1,
                 display: "inline-flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -304,7 +470,7 @@ export default function HelpdeskPage() {
               }}
             >
               <i className={submitting ? "bx bx-loader-alt bx-spin" : "bx bx-send"} />
-              {submitting ? "Mengirim Tiket..." : "Kirim Tiket ke Divisi IT"}
+              {submitting ? "Mengirim Tiket..." : uploadingImage ? "Menunggu Unggah Gambar..." : "Kirim Tiket ke Divisi IT"}
             </button>
           </form>
         </div>
@@ -406,6 +572,30 @@ export default function HelpdeskPage() {
                     <div style={{ fontSize: "0.85rem", color: "var(--fg, #f5efe6)", whiteSpace: "pre-wrap" }}>
                       {t.pesan}
                     </div>
+                    {t.image_url && (
+                      <div>
+                        <a
+                          href={t.image_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 8,
+                            padding: "6px 10px",
+                            borderRadius: 8,
+                            background: "var(--cv-orange-soft, rgba(255, 107, 26, 0.1))",
+                            border: "1px solid var(--border-gold, rgba(255, 107, 26, 0.35))",
+                            color: "var(--cv-orange, #ff6b1a)",
+                            fontSize: "0.8rem",
+                            fontWeight: 700,
+                            textDecoration: "none",
+                          }}
+                        >
+                          <i className="bx bx-image" /> Lihat Lampiran Gambar
+                        </a>
+                      </div>
+                    )}
                     {t.feedback && (
                       <div
                         style={{

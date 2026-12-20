@@ -64,10 +64,29 @@ export default function JoinPage() {
   const [masterData, setMasterData] = useState<JoinPageMasterData>(
     DEFAULT_JOIN_PAGE_MASTER_DATA
   );
-  const [openDivisionId, setOpenDivisionId] = useState<string | null>(
-    DEFAULT_JOIN_PAGE_MASTER_DATA.divisions[0]?.id || null
+
+  // Accordion state per section: first item open by default; single-open unless "Buka semua" is used
+  const [openReqIds, setOpenReqIds] = useState<string[]>(["admin"]);
+  const [reqMultiOpen, setReqMultiOpen] = useState(false);
+
+  const [openDivIds, setOpenDivIds] = useState<string[]>(
+    DEFAULT_JOIN_PAGE_MASTER_DATA.divisions[0]?.id ? [DEFAULT_JOIN_PAGE_MASTER_DATA.divisions[0].id] : []
   );
-  const [openFaqKey, setOpenFaqKey] = useState<string | null>(null);
+  const [divMultiOpen, setDivMultiOpen] = useState(false);
+
+  const [openStepNums, setOpenStepNums] = useState<number[]>(
+    DEFAULT_JOIN_PAGE_MASTER_DATA.selectionSteps[0]?.stepNumber
+      ? [DEFAULT_JOIN_PAGE_MASTER_DATA.selectionSteps[0].stepNumber]
+      : [1]
+  );
+  const [stepMultiOpen, setStepMultiOpen] = useState(false);
+
+  const firstFaqKey = DEFAULT_JOIN_PAGE_MASTER_DATA.faqGroups[0]
+    ? `${DEFAULT_JOIN_PAGE_MASTER_DATA.faqGroups[0].id}-0`
+    : "";
+  const [openFaqKeys, setOpenFaqKeys] = useState<string[]>(firstFaqKey ? [firstFaqKey] : []);
+  const [faqMultiOpen, setFaqMultiOpen] = useState(false);
+  const [faqQuery, setFaqQuery] = useState("");
 
   const loadActiveRecruitments = useCallback(async () => {
     setLoading(true);
@@ -288,37 +307,14 @@ export default function JoinPage() {
         )}
 
         {/* ─── INFO TAMBAHAN: SYARAT, DIVISI, ALUR SELEKSI & FAQ ─── */}
-        <div style={{ marginTop: "3.5rem", display: "flex", flexDirection: "column", gap: "3rem" }}>
-          {/* 1. SYARAT PENDAFTARAN (3 KATEGORI BERNOMOR) */}
-          <section
-            style={{
-              background: "var(--surface, rgba(24, 20, 18, 0.72))",
-              border: "1px solid var(--border, rgba(245, 239, 230, 0.12))",
-              borderRadius: "20px",
-              padding: "28px 24px",
-              display: "flex",
-              flexDirection: "column",
-              gap: "24px",
-            }}
-          >
-            <h2
-              style={{
-                margin: 0,
-                fontSize: "1.45rem",
-                fontWeight: 800,
-                color: "var(--fg, #f5efe6)",
-                display: "flex",
-                alignItems: "center",
-                gap: "10px",
-              }}
-            >
-              <i className="bx bx-check-shield" style={{ color: "var(--cv-orange, #ff6b1a)" }} />
-              Syarat Pendaftaran
-            </h2>
-
-            {[
+        <div className={styles.sectionsStack}>
+          {/* 1. SYARAT PENDAFTARAN (3 DROPDOWN, CHECKLIST) */}
+          {(() => {
+            const reqGroups = [
               {
-                title: "Syarat Pendaftaran Admin Cavallery",
+                id: "admin",
+                title: "Admin Cavallery",
+                subtitle: "Pengurus aktif divisi fanbase & eSports",
                 icon: "bx bx-shield-quarter",
                 items:
                   masterData.adminRequirements && masterData.adminRequirements.length > 0
@@ -326,400 +322,496 @@ export default function JoinPage() {
                     : masterData.requirements,
               },
               {
-                title: "Syarat Pendaftaran Member Cavallery",
+                id: "member",
+                title: "Member Cavallery",
+                subtitle: "Anggota resmi komunitas se-Indonesia",
                 icon: "bx bx-user-pin",
                 items: masterData.memberRequirements || [],
               },
               {
-                title: "Syarat Pendaftaran Volunteer Cavallery",
+                id: "volunteer",
+                title: "Volunteer Cavallery",
+                subtitle: "Relawan proyek & kegiatan event",
                 icon: "bx bx-donate-heart",
                 items: masterData.volunteerRequirements || [],
               },
-            ]
-              .filter((grp) => grp.items.length > 0)
-              .map((grp, gIdx) => (
-                <div
-                  key={gIdx}
-                  style={{
-                    padding: "18px 20px",
-                    borderRadius: "14px",
-                    background: "rgba(255, 255, 255, 0.03)",
-                    border: "1px solid rgba(245, 239, 230, 0.1)",
-                  }}
-                >
-                  <h3
-                    style={{
-                      margin: "0 0 12px",
-                      fontSize: "1.05rem",
-                      fontWeight: 800,
-                      color: "var(--cv-orange, #ff6b1a)",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "8px",
-                    }}
-                  >
-                    <i className={grp.icon} />
-                    {grp.title}
-                  </h3>
-                  <ol
-                    style={{
-                      margin: 0,
-                      paddingLeft: "22px",
-                      listStyleType: "decimal",
-                      listStylePosition: "outside",
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: "8px",
-                      color: "var(--fg-muted, #cfc6bc)",
-                      fontSize: "0.94rem",
-                      lineHeight: 1.6,
-                    }}
-                  >
-                    {grp.items.map((req, idx) => (
-                      <li key={idx} style={{ display: "list-item" }}>
-                        {req}
-                      </li>
-                    ))}
-                  </ol>
-                </div>
-              ))}
-          </section>
+            ].filter((g) => g.items.length > 0);
 
-          {/* 2. PILIH DIVISI */}
-          <section>
-            <div style={{ marginBottom: "18px" }}>
-              <h2
-                style={{
-                  margin: "0 0 6px",
-                  fontSize: "1.55rem",
-                  fontWeight: 800,
-                  color: "var(--fg, #f5efe6)",
-                }}
-              >
-                Pilih divisi
-              </h2>
-              <p style={{ margin: 0, fontSize: "0.92rem", color: "var(--fg-muted, #a3978c)" }}>
-                Ketuk divisi untuk lihat sub-divisi dan tugasnya.
-              </p>
-            </div>
+            const allReqOpen = reqGroups.length > 0 && reqGroups.every((g) => openReqIds.includes(g.id));
 
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))",
-                gap: "14px",
-              }}
-            >
-              {masterData.divisions.map((div) => {
-                const isExpanded = openDivisionId === div.id;
-                return (
-                  <button
-                    key={div.id}
-                    type="button"
-                    onClick={() => setOpenDivisionId(isExpanded ? null : div.id)}
-                    style={{
-                      textAlign: "left",
-                      padding: "18px 20px",
-                      borderRadius: "16px",
-                      border: isExpanded
-                        ? "1.5px solid var(--cv-orange, #ff6b1a)"
-                        : "1px solid var(--border, rgba(245, 239, 230, 0.12))",
-                      background: isExpanded
-                        ? "rgba(255, 107, 26, 0.08)"
-                        : "var(--surface, rgba(24, 20, 18, 0.72))",
-                      color: "var(--fg, #f5efe6)",
-                      cursor: "pointer",
-                      transition: "all 0.2s ease",
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: "8px",
-                    }}
-                  >
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        width: "100%",
-                      }}
-                    >
-                      <span style={{ fontWeight: 800, fontSize: "1.05rem" }}>{div.name}</span>
-                      <i
-                        className={`bx ${isExpanded ? "bx-chevron-up" : "bx-chevron-down"}`}
-                        style={{ color: "var(--cv-orange, #ff6b1a)", fontSize: "1.3rem" }}
-                      />
-                    </div>
-                    <div style={{ fontSize: "0.86rem", color: "var(--fg-muted, #a3978c)" }}>
-                      {div.summary}
-                    </div>
-                    <div
-                      style={{
-                        fontSize: "0.8rem",
-                        fontWeight: 700,
-                        color: "var(--cv-orange, #ff6b1a)",
-                      }}
-                    >
-                      {div.subDivisions.join(" · ")}
-                    </div>
-                    {isExpanded && (
-                      <div
-                        style={{
-                          marginTop: "6px",
-                          paddingTop: "10px",
-                          borderTop: "1px solid rgba(245, 239, 230, 0.1)",
-                          fontSize: "0.84rem",
-                          color: "var(--fg-muted, #d6cdc4)",
-                          lineHeight: 1.55,
-                          display: "flex",
-                          flexDirection: "column",
-                          gap: "12px",
-                        }}
-                      >
-                        {div.tasks && <div>{div.tasks}</div>}
-                        {recruitments.some((r) => r.role_id === "admin" && Boolean(r.is_active)) && (
-                          <span
-                            role="button"
-                            tabIndex={0}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleOpenDivisionApply(div.name);
-                            }}
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter" || e.key === " ") {
-                                e.preventDefault();
-                                e.stopPropagation();
-                                handleOpenDivisionApply(div.name);
-                              }
-                            }}
-                            style={{
-                              alignSelf: "flex-start",
-                              display: "inline-flex",
-                              alignItems: "center",
-                              gap: "6px",
-                              padding: "9px 16px",
-                              borderRadius: "10px",
-                              background: "var(--cv-orange, #ff6b1a)",
-                              color: "#ffffff",
-                              fontWeight: 800,
-                              fontSize: "0.84rem",
-                              cursor: "pointer",
-                            }}
-                          >
-                            Daftar di sini <i className="bx bx-right-arrow-alt" />
-                          </span>
-                        )}
-                      </div>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </section>
+            const toggleAllReq = () => {
+              if (allReqOpen) {
+                setOpenReqIds([]);
+                setReqMultiOpen(false);
+              } else {
+                setOpenReqIds(reqGroups.map((g) => g.id));
+                setReqMultiOpen(true);
+              }
+            };
 
-          {/* 3. ALUR SELEKSI */}
-          <section>
-            <div style={{ marginBottom: "18px" }}>
-              <h2
-                style={{
-                  margin: "0 0 6px",
-                  fontSize: "1.55rem",
-                  fontWeight: 800,
-                  color: "var(--fg, #f5efe6)",
-                }}
-              >
-                Alur seleksi
-              </h2>
-              <p style={{ margin: 0, fontSize: "0.92rem", color: "var(--fg-muted, #a3978c)" }}>
-                Enam tahap, dibaca dari atas ke bawah.
-              </p>
-            </div>
+            const toggleReq = (id: string) => {
+              const isOpen = openReqIds.includes(id);
+              if (reqMultiOpen) {
+                setOpenReqIds(isOpen ? openReqIds.filter((x) => x !== id) : [...openReqIds, id]);
+              } else {
+                setOpenReqIds(isOpen ? [] : [id]);
+              }
+            };
 
-            <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-              {masterData.selectionSteps.map((st, idx) => (
-                <div
-                  key={idx}
-                  style={{
-                    display: "flex",
-                    gap: "16px",
-                    alignItems: "flex-start",
-                    padding: "18px 20px",
-                    borderRadius: "16px",
-                    background: "var(--surface, rgba(24, 20, 18, 0.72))",
-                    border: "1px solid var(--border, rgba(245, 239, 230, 0.12))",
-                  }}
-                >
-                  <div
-                    style={{
-                      width: "44px",
-                      height: "44px",
-                      borderRadius: "12px",
-                      background: "rgba(255, 107, 26, 0.14)",
-                      border: "1px solid rgba(255, 107, 26, 0.3)",
-                      color: "var(--cv-orange, #ff6b1a)",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      fontSize: "1.35rem",
-                      flexShrink: 0,
-                    }}
-                  >
-                    {(() => {
-                      const fallbackIcons = [
-                        "bx bx-edit-alt",
-                        "bx bx-search-alt",
-                        "bx bx-headphone",
-                        "bx bx-check-double",
-                        "bx bx-bell",
-                        "bx bx-rocket",
-                      ];
-                      const iconClass =
-                        st.icon && st.icon.includes("bx")
-                          ? st.icon
-                          : fallbackIcons[idx % fallbackIcons.length];
-                      return <i className={iconClass} />;
-                    })()}
-                  </div>
-                  <div style={{ flex: 1 }}>
-                    <div
-                      style={{
-                        fontSize: "0.75rem",
-                        fontWeight: 800,
-                        textTransform: "uppercase",
-                        letterSpacing: "0.05em",
-                        color: "var(--cv-orange, #ff6b1a)",
-                        marginBottom: "4px",
-                      }}
-                    >
-                      {st.stageLabel}
-                    </div>
-                    <div style={{ fontWeight: 800, fontSize: "1.05rem", color: "var(--fg, #f5efe6)" }}>
-                      {st.title}
-                    </div>
-                    <p
-                      style={{
-                        margin: "4px 0 8px",
-                        fontSize: "0.9rem",
-                        color: "var(--fg-muted, #cfc6bc)",
-                        lineHeight: 1.5,
-                      }}
-                    >
-                      {st.description}
+            return (
+              <section className={styles.accordionSection} aria-labelledby="heading-syarat">
+                <div className={styles.sectionHeaderRow}>
+                  <div>
+                    <h2 id="heading-syarat" className={styles.sectionTitle}>
+                      <i className="bx bx-check-shield" style={{ color: "var(--cv-orange, #ff6b1a)" }} />
+                      Syarat Pendaftaran
+                    </h2>
+                    <p className={styles.sectionSub}>
+                      Ketuk kategori peran untuk melihat daftar persyaratannya.
                     </p>
-                    <div
-                      style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: "6px",
-                        padding: "4px 10px",
-                        borderRadius: "8px",
-                        background: "rgba(255, 255, 255, 0.05)",
-                        fontSize: "0.8rem",
-                        color: "var(--fg, #f5efe6)",
-                      }}
-                    >
-                      <strong style={{ color: "var(--cv-orange, #ff6b1a)" }}>Tindakan Anda:</strong>{" "}
-                      {st.userAction}
-                    </div>
                   </div>
+                  <button type="button" className={styles.toggleAllBtn} onClick={toggleAllReq}>
+                    <i className={`bx ${allReqOpen ? "bx-collapse-vertical" : "bx-expand-vertical"}`} />
+                    {allReqOpen ? "Tutup semua" : "Buka semua"}
+                  </button>
                 </div>
-              ))}
-            </div>
-          </section>
 
-          {/* 4. PERTANYAAN YANG SERING MUNCUL (FAQ) */}
-          <section>
-            <div style={{ marginBottom: "18px" }}>
-              <h2
-                style={{
-                  margin: "0 0 6px",
-                  fontSize: "1.55rem",
-                  fontWeight: 800,
-                  color: "var(--fg, #f5efe6)",
-                }}
-              >
-                Pertanyaan yang sering muncul
-              </h2>
-              <p style={{ margin: 0, fontSize: "0.92rem", color: "var(--fg-muted, #a3978c)" }}>
-                Ketuk pertanyaan untuk lihat jawabannya.
-              </p>
-            </div>
-
-            <div style={{ display: "flex", flexDirection: "column", gap: "22px" }}>
-              {masterData.faqGroups.map((group) => (
-                <div key={group.id}>
-                  <h3
-                    style={{
-                      margin: "0 0 10px",
-                      fontSize: "1rem",
-                      fontWeight: 800,
-                      color: "var(--cv-orange, #ff6b1a)",
-                      textTransform: "uppercase",
-                      letterSpacing: "0.04em",
-                    }}
-                  >
-                    {group.categoryTitle}
-                  </h3>
-                  <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-                    {group.items.map((item, qIdx) => {
-                      const key = `${group.id}-${qIdx}`;
-                      const isOpenFaq = openFaqKey === key;
-                      return (
+                <div className={styles.accordionList}>
+                  {reqGroups.map((grp) => {
+                    const isOpen = openReqIds.includes(grp.id);
+                    const triggerId = `req-trigger-${grp.id}`;
+                    const panelId = `req-panel-${grp.id}`;
+                    return (
+                      <div
+                        key={grp.id}
+                        className={`${styles.accordionItem} ${isOpen ? styles.accordionItemOpen : ""}`}
+                      >
+                        <button
+                          id={triggerId}
+                          type="button"
+                          className={styles.accordionTrigger}
+                          aria-expanded={isOpen}
+                          aria-controls={panelId}
+                          onClick={() => toggleReq(grp.id)}
+                        >
+                          <div className={styles.accordionTitleWrap}>
+                            <div className={styles.accordionTitleRow}>
+                              <i className={grp.icon} style={{ color: "var(--cv-orange, #ff6b1a)" }} />
+                              <span>{grp.title}</span>
+                              <span className={styles.countPill}>{grp.items.length} syarat</span>
+                            </div>
+                            <div className={styles.accordionMeta}>{grp.subtitle}</div>
+                          </div>
+                          <span className={styles.accordionIcon} aria-hidden="true">
+                            <i className={`bx ${isOpen ? "bx-minus" : "bx-plus"}`} />
+                          </span>
+                        </button>
                         <div
-                          key={key}
-                          style={{
-                            borderRadius: "14px",
-                            background: "var(--surface, rgba(24, 20, 18, 0.72))",
-                            border: isOpenFaq
-                              ? "1px solid rgba(255, 107, 26, 0.45)"
-                              : "1px solid var(--border, rgba(245, 239, 230, 0.12))",
-                            overflow: "hidden",
-                          }}
+                          id={panelId}
+                          role="region"
+                          aria-labelledby={triggerId}
+                          className={`${styles.accordionPanel} ${isOpen ? styles.accordionPanelOpen : ""}`}
+                        >
+                          <div className={styles.accordionPanelInner}>
+                            <div className={styles.accordionBody}>
+                              <ul className={styles.checklist}>
+                                {grp.items.map((req, idx) => (
+                                  <li key={idx} className={styles.checklistItem}>
+                                    <span className={styles.checkIcon} aria-hidden="true">
+                                      <i className="bx bx-check" />
+                                    </span>
+                                    <span>{req}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            );
+          })()}
+
+          {/* 2. PILIH DIVISI (6 DROPDOWN) */}
+          {(() => {
+            const divs = masterData.divisions;
+            const allDivOpen = divs.length > 0 && divs.every((d) => openDivIds.includes(d.id));
+            const adminOpen = recruitments.some((r) => r.role_id === "admin" && Boolean(r.is_active));
+
+            const toggleAllDiv = () => {
+              if (allDivOpen) {
+                setOpenDivIds([]);
+                setDivMultiOpen(false);
+              } else {
+                setOpenDivIds(divs.map((d) => d.id));
+                setDivMultiOpen(true);
+              }
+            };
+
+            const toggleDiv = (id: string) => {
+              const isOpen = openDivIds.includes(id);
+              if (divMultiOpen) {
+                setOpenDivIds(isOpen ? openDivIds.filter((x) => x !== id) : [...openDivIds, id]);
+              } else {
+                setOpenDivIds(isOpen ? [] : [id]);
+              }
+            };
+
+            return (
+              <section className={styles.accordionSection} aria-labelledby="heading-divisi">
+                <div className={styles.sectionHeaderRow}>
+                  <div>
+                    <h2 id="heading-divisi" className={styles.sectionTitle}>
+                      <i className="fa-solid fa-chess-knight" style={{ color: "var(--cv-orange, #ff6b1a)" }} />
+                      Pilih Divisi
+                    </h2>
+                    <p className={styles.sectionSub}>
+                      Ketuk divisi untuk melihat sub-divisi dan deskripsi tugasnya.
+                    </p>
+                  </div>
+                  <button type="button" className={styles.toggleAllBtn} onClick={toggleAllDiv}>
+                    <i className={`bx ${allDivOpen ? "bx-collapse-vertical" : "bx-expand-vertical"}`} />
+                    {allDivOpen ? "Tutup semua" : "Buka semua"}
+                  </button>
+                </div>
+
+                <div className={styles.accordionList}>
+                  {divs.map((div) => {
+                    const isOpen = openDivIds.includes(div.id);
+                    const isCustom = div.id === "usulan-sendiri";
+                    const isJabodetabek = div.id === "lapangan-event";
+                    const triggerId = `div-trigger-${div.id}`;
+                    const panelId = `div-panel-${div.id}`;
+
+                    return (
+                      <div
+                        key={div.id}
+                        className={`${styles.accordionItem} ${isOpen ? styles.accordionItemOpen : ""} ${isCustom ? styles.accordionItemDashed : ""}`}
+                      >
+                        <button
+                          id={triggerId}
+                          type="button"
+                          className={styles.accordionTrigger}
+                          aria-expanded={isOpen}
+                          aria-controls={panelId}
+                          onClick={() => toggleDiv(div.id)}
+                        >
+                          <div className={styles.accordionTitleWrap}>
+                            <div className={styles.accordionTitleRow}>
+                              <span>{div.name}</span>
+                              <span className={styles.countPill}>
+                                {div.subDivisions.length} sub-divisi
+                              </span>
+                              {isJabodetabek && (
+                                <span className={styles.jabodetabekBadge}>Khusus Jabodetabek</span>
+                              )}
+                            </div>
+                            <div className={styles.accordionMeta}>{div.summary}</div>
+                          </div>
+                          <span className={styles.accordionIcon} aria-hidden="true">
+                            <i className={`bx ${isOpen ? "bx-minus" : "bx-plus"}`} />
+                          </span>
+                        </button>
+
+                        <div
+                          id={panelId}
+                          role="region"
+                          aria-labelledby={triggerId}
+                          className={`${styles.accordionPanel} ${isOpen ? styles.accordionPanelOpen : ""}`}
+                        >
+                          <div className={styles.accordionPanelInner}>
+                            <div className={styles.accordionBody}>
+                              <div className={styles.tagList}>
+                                {div.subDivisions.map((sub, sIdx) => (
+                                  <span key={sIdx} className={styles.subDivTag}>
+                                    {sub}
+                                  </span>
+                                ))}
+                              </div>
+                              {div.tasks && <div>{div.tasks}</div>}
+                              {adminOpen && (
+                                <button
+                                  type="button"
+                                  className={styles.divApplyBtn}
+                                  onClick={() => handleOpenDivisionApply(div.name)}
+                                >
+                                  Daftar di sini <i className="bx bx-right-arrow-alt" />
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            );
+          })()}
+
+          {/* 3. ALUR SELEKSI (6 DROPDOWN + TIMELINE VERTIKAL) */}
+          {(() => {
+            const steps = masterData.selectionSteps;
+            const totalSteps = steps.length || 6;
+            const allStepsOpen = steps.length > 0 && steps.every((s) => openStepNums.includes(s.stepNumber));
+
+            const toggleAllSteps = () => {
+              if (allStepsOpen) {
+                setOpenStepNums([]);
+                setStepMultiOpen(false);
+              } else {
+                setOpenStepNums(steps.map((s) => s.stepNumber));
+                setStepMultiOpen(true);
+              }
+            };
+
+            const toggleStep = (num: number) => {
+              const isOpen = openStepNums.includes(num);
+              if (stepMultiOpen) {
+                setOpenStepNums(isOpen ? openStepNums.filter((x) => x !== num) : [...openStepNums, num]);
+              } else {
+                setOpenStepNums(isOpen ? [] : [num]);
+              }
+            };
+
+            return (
+              <section className={styles.accordionSection} aria-labelledby="heading-seleksi">
+                <div className={styles.sectionHeaderRow}>
+                  <div>
+                    <h2 id="heading-seleksi" className={styles.sectionTitle}>
+                      <i className="bx bx-git-branch" style={{ color: "var(--cv-orange, #ff6b1a)" }} />
+                      Alur Seleksi
+                    </h2>
+                    <p className={styles.sectionSub}>
+                      Enam tahap berurutan dari pendaftaran hingga orientasi tim.
+                    </p>
+                  </div>
+                  <button type="button" className={styles.toggleAllBtn} onClick={toggleAllSteps}>
+                    <i className={`bx ${allStepsOpen ? "bx-collapse-vertical" : "bx-expand-vertical"}`} />
+                    {allStepsOpen ? "Tutup semua" : "Buka semua"}
+                  </button>
+                </div>
+
+                <div className={styles.timelineList}>
+                  {steps.map((st, idx) => {
+                    const num = st.stepNumber || idx + 1;
+                    const isOpen = openStepNums.includes(num);
+                    const triggerId = `step-trigger-${num}`;
+                    const panelId = `step-panel-${num}`;
+
+                    return (
+                      <div key={num} className={styles.timelineRow}>
+                        <div
+                          className={`${styles.timelineNode} ${isOpen ? styles.timelineNodeOpen : ""}`}
+                          aria-hidden="true"
+                        >
+                          {num}
+                        </div>
+                        <div
+                          className={`${styles.accordionItem} ${isOpen ? styles.accordionItemOpen : ""}`}
                         >
                           <button
+                            id={triggerId}
                             type="button"
-                            onClick={() => setOpenFaqKey(isOpenFaq ? null : key)}
-                            style={{
-                              width: "100%",
-                              textAlign: "left",
-                              padding: "14px 18px",
-                              background: "none",
-                              border: "none",
-                              color: "var(--fg, #f5efe6)",
-                              fontWeight: 700,
-                              fontSize: "0.94rem",
-                              cursor: "pointer",
-                              display: "flex",
-                              justifyContent: "space-between",
-                              alignItems: "center",
-                              gap: "12px",
-                            }}
+                            className={styles.accordionTrigger}
+                            aria-expanded={isOpen}
+                            aria-controls={panelId}
+                            onClick={() => toggleStep(num)}
                           >
-                            <span>{item.question}</span>
-                            <i
-                              className={`bx ${isOpenFaq ? "bx-minus" : "bx-plus"}`}
-                              style={{ color: "var(--cv-orange, #ff6b1a)", fontSize: "1.2rem", flexShrink: 0 }}
-                            />
-                          </button>
-                          {isOpenFaq && (
-                            <div
-                              style={{
-                                padding: "0 18px 16px",
-                                fontSize: "0.88rem",
-                                color: "var(--fg-muted, #cfc6bc)",
-                                lineHeight: 1.6,
-                              }}
-                            >
-                              {item.answer}
+                            <div className={styles.accordionTitleWrap}>
+                              <div className={styles.accordionTitleRow}>
+                                <span>
+                                  {num}. {st.title}
+                                </span>
+                                <span className={styles.platformBadge}>{st.platform}</span>
+                              </div>
+                              <div className={styles.accordionMeta}>
+                                Tahap {num} dari {totalSteps}
+                              </div>
                             </div>
-                          )}
+                            <span className={styles.accordionIcon} aria-hidden="true">
+                              <i className={`bx ${isOpen ? "bx-minus" : "bx-plus"}`} />
+                            </span>
+                          </button>
+
+                          <div
+                            id={panelId}
+                            role="region"
+                            aria-labelledby={triggerId}
+                            className={`${styles.accordionPanel} ${isOpen ? styles.accordionPanelOpen : ""}`}
+                          >
+                            <div className={styles.accordionPanelInner}>
+                              <div className={styles.accordionBody}>
+                                <div className={styles.stepIndicator}>
+                                  Tahap {num} dari {totalSteps} · {st.platform}
+                                </div>
+                                <div>{st.description}</div>
+                                <div className={styles.userActionBox}>
+                                  <strong style={{ color: "var(--cv-orange, #ff6b1a)" }}>
+                                    Tindakan Anda:
+                                  </strong>{" "}
+                                  {st.userAction}
+                                </div>
+                              </div>
+                            </div>
+                          </div>
                         </div>
-                      );
-                    })}
-                  </div>
+                      </div>
+                    );
+                  })}
                 </div>
-              ))}
-            </div>
-          </section>
+              </section>
+            );
+          })()}
+
+          {/* 4. FAQ (4 GRUP, LIVE SEARCH) */}
+          {(() => {
+            const q = faqQuery.trim().toLowerCase();
+            const filteredGroups = masterData.faqGroups
+              .map((group) => ({
+                ...group,
+                items: group.items
+                  .map((item, qIdx) => ({ ...item, key: `${group.id}-${qIdx}` }))
+                  .filter(
+                    (item) =>
+                      !q ||
+                      item.question.toLowerCase().includes(q) ||
+                      item.answer.toLowerCase().includes(q)
+                  ),
+              }))
+              .filter((group) => group.items.length > 0);
+
+            const visibleKeys = filteredGroups.flatMap((g) => g.items.map((i) => i.key));
+            const allFaqOpen = visibleKeys.length > 0 && visibleKeys.every((k) => openFaqKeys.includes(k));
+
+            const toggleAllFaq = () => {
+              if (allFaqOpen) {
+                setOpenFaqKeys([]);
+                setFaqMultiOpen(false);
+              } else {
+                setOpenFaqKeys(visibleKeys);
+                setFaqMultiOpen(true);
+              }
+            };
+
+            const toggleFaq = (key: string) => {
+              const isOpen = openFaqKeys.includes(key);
+              if (faqMultiOpen) {
+                setOpenFaqKeys(isOpen ? openFaqKeys.filter((x) => x !== key) : [...openFaqKeys, key]);
+              } else {
+                setOpenFaqKeys(isOpen ? [] : [key]);
+              }
+            };
+
+            return (
+              <section className={styles.accordionSection} aria-labelledby="heading-faq">
+                <div className={styles.sectionHeaderRow}>
+                  <div>
+                    <h2 id="heading-faq" className={styles.sectionTitle}>
+                      <i className="bx bx-help-circle" style={{ color: "var(--cv-orange, #ff6b1a)" }} />
+                      Pertanyaan yang Sering Muncul (FAQ)
+                    </h2>
+                    <p className={styles.sectionSub}>
+                      Ketuk pertanyaan untuk melihat jawabannya, atau cari kata kunci di bawah.
+                    </p>
+                  </div>
+                  <button type="button" className={styles.toggleAllBtn} onClick={toggleAllFaq}>
+                    <i className={`bx ${allFaqOpen ? "bx-collapse-vertical" : "bx-expand-vertical"}`} />
+                    {allFaqOpen ? "Tutup semua" : "Buka semua"}
+                  </button>
+                </div>
+
+                <div className={styles.faqSearchWrap}>
+                  <i className={`bx bx-search ${styles.faqSearchIcon}`} aria-hidden="true" />
+                  <input
+                    type="search"
+                    value={faqQuery}
+                    onChange={(e) => setFaqQuery(e.target.value)}
+                    placeholder="Cari pertanyaan FAQ (contoh: Jabodetabek, portofolio, Discord)..."
+                    aria-label="Cari pertanyaan FAQ"
+                    className={styles.faqSearchInput}
+                  />
+                  {faqQuery && (
+                    <button
+                      type="button"
+                      className={styles.faqClearBtn}
+                      onClick={() => setFaqQuery("")}
+                      aria-label="Hapus pencarian FAQ"
+                    >
+                      <i className="bx bx-x" />
+                    </button>
+                  )}
+                </div>
+
+                {filteredGroups.length === 0 ? (
+                  <div
+                    style={{
+                      padding: "24px 18px",
+                      borderRadius: "14px",
+                      border: "1px dashed var(--border, rgba(245,239,230,0.18))",
+                      textAlign: "center",
+                      color: "var(--fg-muted, #a3978c)",
+                      fontSize: "0.92rem",
+                    }}
+                  >
+                    Tidak ada pertanyaan yang cocok dengan &ldquo;{faqQuery}&rdquo;.
+                  </div>
+                ) : (
+                  <div className={styles.faqGroupsWrap}>
+                    {filteredGroups.map((group) => (
+                      <div key={group.id}>
+                        <h3 className={styles.faqGroupLabel}>{group.categoryTitle}</h3>
+                        <div className={styles.accordionList}>
+                          {group.items.map((item) => {
+                            const isOpenFaq = openFaqKeys.includes(item.key);
+                            const triggerId = `faq-trigger-${item.key}`;
+                            const panelId = `faq-panel-${item.key}`;
+                            return (
+                              <div
+                                key={item.key}
+                                className={`${styles.accordionItem} ${isOpenFaq ? styles.accordionItemOpen : ""}`}
+                              >
+                                <button
+                                  id={triggerId}
+                                  type="button"
+                                  className={styles.accordionTrigger}
+                                  aria-expanded={isOpenFaq}
+                                  aria-controls={panelId}
+                                  onClick={() => toggleFaq(item.key)}
+                                >
+                                  <div className={styles.accordionTitleWrap}>
+                                    <div className={styles.accordionTitleRow}>{item.question}</div>
+                                  </div>
+                                  <span className={styles.accordionIcon} aria-hidden="true">
+                                    <i className={`bx ${isOpenFaq ? "bx-minus" : "bx-plus"}`} />
+                                  </span>
+                                </button>
+                                <div
+                                  id={panelId}
+                                  role="region"
+                                  aria-labelledby={triggerId}
+                                  className={`${styles.accordionPanel} ${isOpenFaq ? styles.accordionPanelOpen : ""}`}
+                                >
+                                  <div className={styles.accordionPanelInner}>
+                                    <div className={styles.accordionBody}>
+                                      {item.answer || "Jawaban belum tersedia"}
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            );
+          })()}
         </div>
       </div>
 

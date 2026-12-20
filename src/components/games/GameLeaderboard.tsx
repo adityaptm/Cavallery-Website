@@ -16,7 +16,8 @@ interface LeaderboardEntry {
   device_id?: string;
   score: number;
   duration_seconds?: number;
-  played_at: string;
+  played_at?: string;
+  created_at?: string;
 }
 
 export const RANKED_GAMES = [
@@ -114,9 +115,11 @@ export default function GameLeaderboard() {
     };
   }, [fetchData]);
 
-  const formatDate = (isoString: string) => {
+  const formatDate = (isoString?: string) => {
+    if (!isoString) return "-";
     try {
       const date = new Date(isoString);
+      if (Number.isNaN(date.getTime())) return "-";
       return date.toLocaleDateString("id-ID", {
         day: "numeric",
         month: "short",
@@ -380,7 +383,7 @@ export default function GameLeaderboard() {
                         </span>
                       </td>
                       <td className={styles.td} style={{ textAlign: "right", color: "var(--fg-muted, #a8a29e)", fontSize: "0.85rem" }}>
-                        {formatDate(entry.played_at)}
+                        {formatDate(entry.played_at || entry.created_at)}
                       </td>
                     </tr>
                   );

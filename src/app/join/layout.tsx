@@ -1,4 +1,12 @@
 import type { Metadata } from "next";
+import { Fraunces } from "next/font/google";
+
+const fraunces = Fraunces({
+  subsets: ["latin"],
+  weight: ["600", "700", "800"],
+  variable: "--font-fraunces",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "Bergabung Bersama Cavallery",
@@ -22,5 +30,5 @@ export const metadata: Metadata = {
 };
 
 export default function JoinLayout({ children }: { children: React.ReactNode }) {
-  return <>{children}</>;
+  return <div className={fraunces.variable}>{children}</div>;
 }

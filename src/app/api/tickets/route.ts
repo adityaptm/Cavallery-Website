@@ -25,6 +25,7 @@ async function ensureTicketsSchema() {
         \`status\` VARCHAR(50) DEFAULT 'Pending',
         \`feedback\` TEXT NULL,
         \`reviewed_by\` VARCHAR(100) NULL,
+        \`image_url\` TEXT NULL,
         \`is_active\` TINYINT(1) DEFAULT 1,
         \`created_at\` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -32,6 +33,7 @@ async function ensureTicketsSchema() {
     try { await query("ALTER TABLE `tickets` ADD COLUMN `status` VARCHAR(50) DEFAULT 'Pending'"); } catch {}
     try { await query("ALTER TABLE `tickets` ADD COLUMN `feedback` TEXT NULL"); } catch {}
     try { await query("ALTER TABLE `tickets` ADD COLUMN `reviewed_by` VARCHAR(100) NULL"); } catch {}
+    try { await query("ALTER TABLE `tickets` ADD COLUMN `image_url` TEXT NULL"); } catch {}
     ticketsSchemaEnsured = true;
   } catch (err: any) {
     console.warn("[ensureTicketsSchema] notice:", err?.message);
@@ -93,6 +95,7 @@ export async function GET(request: NextRequest) {
           status: r.status || "Pending",
           feedback: r.feedback || null,
           reviewed_by: r.reviewed_by || null,
+          image_url: r.image_url || null,
           created_at: r.created_at,
         }));
         return NextResponse.json({ status: true, data: formatted });
@@ -111,6 +114,7 @@ export async function GET(request: NextRequest) {
           status: r.status || "Pending",
           feedback: r.feedback || null,
           reviewed_by: r.reviewed_by || null,
+          image_url: r.image_url || null,
           created_at: r.created_at,
         }));
         return NextResponse.json(formatted);
@@ -135,6 +139,8 @@ export async function POST(request: NextRequest) {
     let no_anggota = "";
     let kategori = "";
     let pesan = "";
+    let divisi = "-";
+    let image_url: string | null = null;
 
     const contentType = request.headers.get("content-type") || "";
 
@@ -144,12 +150,16 @@ export async function POST(request: NextRequest) {
       no_anggota = (formData.get("no_anggota") as string) || session?.noAnggota || "-";
       kategori = (formData.get("kategori") as string) || "Kritik & Saran";
       pesan = (formData.get("pesan") as string) || "";
+      divisi = (formData.get("divisi") as string) || "-";
+      image_url = ((formData.get("image_url") as string) || "").trim() || null;
     } else {
       const json = await request.json();
       name = json.Nama || json.name || session?.nama || "Anonymous";
       no_anggota = json.no_anggota || session?.noAnggota || "-";
       kategori = json.kategori || "Kritik & Saran";
       pesan = json.pesan || "";
+      divisi = json.divisi || "-";
+      image_url = typeof json.image_url === "string" && json.image_url.trim() ? json.image_url.trim() : null;
     }
 
     if (!pesan.trim()) {
@@ -167,8 +177,8 @@ export async function POST(request: NextRequest) {
     if (isMySqlConfigured()) {
       await ensureTicketsSchema();
       const res: any = await query(
-        "INSERT INTO `tickets` (`date_label`, `name`, `no_anggota`, `kategori`, `pesan`, `status`, `is_active`) VALUES (?, ?, ?, ?, ?, 'Pending', 1)",
-        [dateLabel, name.trim(), no_anggota.trim(), kategori.trim(), pesan.trim()]
+        "INSERT INTO `tickets` (`date_label`, `name`, `no_anggota`, `kategori`, `pesan`, `divisi`, `image_url`, `status`, `is_active`) VALUES (?, ?, ?, ?, ?, ?, ?, 'Pending', 1)",
+        [dateLabel, name.trim(), no_anggota.trim(), kategori.trim(), pesan.trim(), divisi.trim(), image_url]
       );
       insertedId = res?.insertId || null;
     }
@@ -181,6 +191,8 @@ export async function POST(request: NextRequest) {
       no_anggota: no_anggota.trim(),
       kategori: kategori.trim(),
       pesan: pesan.trim(),
+      divisi: divisi.trim(),
+      image_url,
       status: "Pending",
       feedback: null,
     };
