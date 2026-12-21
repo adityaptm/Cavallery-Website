@@ -2,8 +2,12 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import {
+  OPREC_PERSONAL_QUESTIONS,
   OPREC_GENERAL_QUESTIONS,
-  OPREC_ADMIN_DIVISIONS,
+  OPREC_DIVISION_QUESTIONS,
+  OPREC_ROLE_OPTIONS,
+  OPREC_AGREEMENT_OPTIONS,
+  FIELD_ROLE_NAMES,
   type OprecQuestionItem,
 } from "@/lib/oprecAdminQuestions";
 
@@ -57,6 +61,24 @@ const STATUS_META: Record<
   },
 };
 
+const CARD_TO_ROLE_MAP: Record<string, string> = {
+  "Lapangan & Event": "Koordinator Lapangan",
+  "Koordinator Lapangan (Korlap)": "Koordinator Lapangan",
+  Humas: "Humas",
+  "Humas & Moderator": "Humas",
+  "Desain & Ilustrasi": "Desainer Grafis",
+  Designer: "Desainer Grafis",
+  "Designer Esport": "Desainer Grafis",
+  "Media & Konten": "Content Planner",
+  "Social Media (Content Planner)": "Content Planner",
+  Esports: "Admin Esports",
+  "Admin Esport": "Admin Esports",
+  "Video Editor": "Video Editor",
+  "Web & IT": "Web Developer",
+  "Usulan sendiri": "Usulan sendiri",
+  "Usulan Sendiri": "Usulan sendiri",
+};
+
 export default function RoleApplicationPanel({
   sessionUser,
   styles,
@@ -66,26 +88,18 @@ export default function RoleApplicationPanel({
   styles: Record<string, string>;
   initialDivision?: string;
 }) {
+  const draftStorageKey = `cava_kas_oprec26_draft_${sessionUser?.id || "anon"}`;
   const [applications, setApplications] = useState<RoleApplication[]>([]);
   const [loading, setLoading] = useState(true);
   const cardTopRef = useRef<HTMLDivElement>(null);
+  const fieldRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
   // Form state
   const [roleType, setRoleType] = useState<"admin" | "volunteer">("admin");
-  const [adminStep, setAdminStep] = useState<number>(0); // 0: Pilih Divisi, 1: Bagian A (Umum), 2: Bagian B (Khusus Divisi)
-  const [adminDivisi, setAdminDivisi] = useState(
-    initialDivision && OPREC_ADMIN_DIVISIONS.some((d) => d.id === initialDivision)
-      ? initialDivision
-      : OPREC_ADMIN_DIVISIONS[0].id
-  );
-  const [adminAnswers, setAdminAnswers] = useState<Record<string, string>>({});
-
-  useEffect(() => {
-    if (initialDivision && OPREC_ADMIN_DIVISIONS.some((d) => d.id === initialDivision)) {
-      setRoleType("admin");
-      setAdminDivisi(initialDivision);
-    }
-  }, [initialDivision]);
+  const [adminStep, setAdminStep] = useState<number>(0); // 0: Data Diri, 1: Umum, 2: Divisi, 3: Tinjau & Kirim
+  const [adminAnswers, setAdminAnswers] = useState<Record<string, any>>({});
+  const [draftLoaded, setDraftLoaded] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   // Volunteer form state
   const [volDivisi, setVolDivisi] = useState(VOLUNTEER_DIVISIONS[0]);
@@ -97,8 +111,107 @@ export default function RoleApplicationPanel({
   const [submitting, setSubmitting] = useState(false);
   const [alert, setAlert] = useState<{ type: "success" | "error"; msg: string } | null>(null);
 
-  const selectedAdminSpec =
-    OPREC_ADMIN_DIVISIONS.find((d) => d.id === adminDivisi) || OPREC_ADMIN_DIVISIONS[0];
+  // Load draft & prefill member info
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(draftStorageKey);
+      const parsed = raw ? JSON.parse(raw) : {};
+      const mappedInitial =
+        CARD_TO_ROLE_MAP[initialDivision] ||
+        (OPREC_ROLE_OPTIONS.includes(initialDivision) ? initialDivision : "");
+      setAdminAnswers({
+        ...(sessionUser?.nama ? { oprec26_nama_lengkap: sessionUser.nama } : {}),
+        ...(sessionUser?.idLine ? { oprec26_id_line: sessionUser.idLine } : {}),
+        ...parsed,
+        ...(mappedInitial ? { oprec26_divisi: mappedInitial } : {}),
+      });
+    } catch {
+      const mappedInitial =
+        CARD_TO_ROLE_MAP[initialDivision] ||
+        (OPREC_ROLE_OPTIONS.includes(initialDivision) ? initialDivision : "");
+      setAdminAnswers({
+        ...(sessionUser?.nama ? { oprec26_nama_lengkap: sessionUser.nama } : {}),
+        ...(sessionUser?.idLine ? { oprec26_id_line: sessionUser.idLine } : {}),
+        ...(mappedInitial ? { oprec26_divisi: mappedInitial } : {}),
+      });
+    } finally {
+      setDraftLoaded(true);
+    }
+  }, [draftStorageKey, initialDivision, sessionUser?.nama, sessionUser?.idLine]);
+
+  useEffect(() => {
+    if (!draftLoaded) return;
+    try {
+      localStorage.setItem(draftStorageKey, JSON.stringify(adminAnswers));
+    } catch {}
+  }, [adminAnswers, draftLoaded, draftStorageKey]);
+
+  useEffect(() => {
+    const mapped =
+      CARD_TO_ROLE_MAP[initialDivision] ||
+      (OPREC_ROLE_OPTIONS.includes(initialDivision) ? initialDivision : "");
+    if (mapped) {
+      setRoleType("admin");
+      setAdminAnswers((prev) => ({ ...prev, oprec26_divisi: mapped }));
+    }
+  }, [initialDivision]);
+
+  const selectedDivision: string = String(adminAnswers["oprec26_divisi"] || "");
+  const backupDivision: string = String(adminAnswers["oprec26_divisi_cadangan"] || "");
+  const isDesgrafSelected =
+    selectedDivision === "Desainer Grafis" || backupDivision === "Desainer Grafis";
+  const isUsulanSelected =
+    selectedDivision === "Usulan sendiri" || backupDivision === "Usulan sendiri";
+  const isFieldRoleSelected =
+    FIELD_ROLE_NAMES.has(selectedDivision) || FIELD_ROLE_NAMES.has(backupDivision);
+
+  const isQuestionVisible = (q: OprecQuestionItem): boolean => {
+    switch (q.field_key) {
+      case "oprec26_penempatan_desgraf":
+        return isDesgrafSelected;
+      case "oprec26_usulan_peran":
+      case "oprec26_usulan_manfaat":
+        return isUsulanSelected;
+      case "oprec26_domisili_jabodetabek":
+      case "oprec26_kesiapan_offline":
+        return isFieldRoleSelected;
+      default:
+        return true;
+    }
+  };
+
+  const isQuestionRequired = (q: OprecQuestionItem): boolean => {
+    switch (q.field_key) {
+      case "oprec26_penempatan_desgraf":
+        return isDesgrafSelected;
+      case "oprec26_usulan_peran":
+      case "oprec26_usulan_manfaat":
+        return isUsulanSelected;
+      case "oprec26_domisili_jabodetabek":
+      case "oprec26_kesiapan_offline":
+        return isFieldRoleSelected;
+      default:
+        return Boolean(q.is_required);
+    }
+  };
+
+  const adminStepGroups: { title: string; subtitle: string; questions: OprecQuestionItem[] }[] = [
+    {
+      title: "Data Diri",
+      subtitle: "Lengkapi data dirimu terlebih dahulu. Nomor WhatsApp hanya diminta jika diterima.",
+      questions: OPREC_PERSONAL_QUESTIONS,
+    },
+    {
+      title: "Bagian A: Pertanyaan Umum",
+      subtitle: "Jawab 6 pertanyaan umum di bawah ini dengan jujur dan jelas.",
+      questions: OPREC_GENERAL_QUESTIONS,
+    },
+    {
+      title: "Bagian B: Divisi",
+      subtitle: "Pilih divisi utama, divisi cadangan (opsional), dan lengkapi persetujuan.",
+      questions: OPREC_DIVISION_QUESTIONS.filter(isQuestionVisible),
+    },
+  ];
 
   const fetchApplications = useCallback(async () => {
     setLoading(true);
@@ -139,46 +252,150 @@ export default function RoleApplicationPanel({
     }
   };
 
-  const handleAdminAnswerChange = (fieldKey: string, val: string) => {
+  const handleAdminAnswerChange = (fieldKey: string, val: any) => {
     setAdminAnswers((prev) => ({ ...prev, [fieldKey]: val }));
+    if (fieldErrors[fieldKey]) {
+      setFieldErrors((prev) => {
+        const next = { ...prev };
+        delete next[fieldKey];
+        return next;
+      });
+    }
+    if (alert?.type === "error") setAlert(null);
+  };
+
+  const handleCheckboxToggle = (key: string, option: string, isSingle: boolean) => {
+    if (isSingle) {
+      handleAdminAnswerChange(key, !adminAnswers[key]);
+    } else {
+      const currentList: string[] = Array.isArray(adminAnswers[key]) ? adminAnswers[key] : [];
+      const nextList = currentList.includes(option)
+        ? currentList.filter((item) => item !== option)
+        : [...currentList, option];
+      handleAdminAnswerChange(key, nextList);
+    }
+  };
+
+  const handleClearDraft = () => {
+    try {
+      localStorage.removeItem(draftStorageKey);
+    } catch {}
+    setAdminAnswers({
+      ...(sessionUser?.nama ? { oprec26_nama_lengkap: sessionUser.nama } : {}),
+      ...(sessionUser?.idLine ? { oprec26_id_line: sessionUser.idLine } : {}),
+    });
+    setFieldErrors({});
+    setAdminStep(0);
+    setAlert(null);
   };
 
   const scrollCardTop = () => {
     cardTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
-  const validateAdminStep = (step: number): boolean => {
-    if (step === 1) {
-      for (const q of OPREC_GENERAL_QUESTIONS) {
-        const val = (adminAnswers[q.field_key] || "").trim();
-        if (q.is_required && val.length < 3) {
-          setAlert({
-            type: "error",
-            msg: `Mohon isi jawaban untuk: "${q.label}"`,
-          });
-          return false;
+  const focusField = (fieldKey: string) => {
+    const el = fieldRefs.current[fieldKey];
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      const focusable = el.querySelector<HTMLElement>("input, textarea, select, button");
+      if (focusable) {
+        setTimeout(() => focusable.focus({ preventScroll: true }), 180);
+      }
+    }
+  };
+
+  const validateQuestionList = (list: OprecQuestionItem[]): boolean => {
+    const errors: Record<string, string> = {};
+    let firstKey = "";
+    let firstMsg = "";
+
+    const setErr = (key: string, msg: string) => {
+      if (!errors[key]) {
+        errors[key] = msg;
+        if (!firstKey) {
+          firstKey = key;
+          firstMsg = msg;
+        }
+      }
+    };
+
+    for (const q of list) {
+      const val = adminAnswers[q.field_key];
+      const mustFill = isQuestionRequired(q);
+
+      if (mustFill) {
+        const isEmpty =
+          val === undefined ||
+          val === null ||
+          (typeof val === "string" && val.trim() === "") ||
+          (Array.isArray(val) && val.length === 0) ||
+          (q.type === "checkbox" && (val === false || val === 0 || val === "false"));
+
+        if (isEmpty) {
+          if (q.field_key === "oprec26_wa_bersedia") {
+            setErr(q.field_key, "Centang untuk lanjut.");
+          } else if (q.field_key === "oprec26_persetujuan") {
+            setErr(q.field_key, "Centang semua untuk lanjut.");
+          } else {
+            setErr(q.field_key, "Wajib diisi.");
+          }
+          continue;
+        }
+      }
+
+      if (q.field_key === "oprec26_persetujuan") {
+        const arr = Array.isArray(val) ? val : [];
+        if (arr.length < OPREC_AGREEMENT_OPTIONS.length) {
+          setErr(q.field_key, "Centang semua untuk lanjut.");
+          continue;
+        }
+      }
+
+      if (q.field_key === "oprec26_divisi_cadangan" && val && val === selectedDivision) {
+        setErr(q.field_key, "Pilih yang beda dari divisi utama.");
+        continue;
+      }
+
+      if (q.field_key === "oprec26_domisili_jabodetabek" && isFieldRoleSelected && val === "Tidak") {
+        setErr(
+          q.field_key,
+          "Maaf, peran lapangan hanya untuk domisili Jabodetabek. Ganti divisi utama atau cadangan yang termasuk peran lapangan."
+        );
+        continue;
+      }
+
+      if (val !== undefined && val !== null && String(val).trim() !== "") {
+        const strVal = String(val).trim();
+        if (q.type === "number") {
+          const num = Number(strVal);
+          if (q.field_key === "oprec26_usia" && (isNaN(num) || num < 10 || num > 80)) {
+            setErr(q.field_key, "Isi usia dengan angka yang wajar.");
+          }
+        }
+        if (q.type === "url" && !/^https?:\/\//i.test(strVal)) {
+          setErr(q.field_key, "Link harus diawali http:// atau https://");
+        }
+        if ((q.type === "text" || q.type === "textarea") && q.validation?.min !== undefined) {
+          if (strVal.length < q.validation.min) {
+            setErr(q.field_key, `Minimal ${q.validation.min} karakter, baru ${strVal.length}.`);
+          }
         }
       }
     }
-    if (step === 2) {
-      for (const q of selectedAdminSpec.questions) {
-        const val = (adminAnswers[q.field_key] || "").trim();
-        if (q.is_required && val.length < 3) {
-          setAlert({
-            type: "error",
-            msg: `Mohon isi jawaban untuk: "${q.label}"`,
-          });
-          return false;
-        }
-      }
+
+    setFieldErrors(errors);
+    if (firstKey) {
+      setAlert({ type: "error", msg: firstMsg });
+      focusField(firstKey);
+      return false;
     }
     return true;
   };
 
   const handleAdminNext = () => {
     setAlert(null);
-    if (!validateAdminStep(adminStep)) return;
-    setAdminStep((s) => Math.min(2, s + 1));
+    if (adminStep < 3 && !validateQuestionList(adminStepGroups[adminStep].questions)) return;
+    setAdminStep((s) => Math.min(3, s + 1));
     scrollCardTop();
   };
 
@@ -193,30 +410,50 @@ export default function RoleApplicationPanel({
     setAlert(null);
 
     if (roleType === "admin") {
-      if (adminStep < 2) {
+      if (adminStep < 3) {
         handleAdminNext();
         return;
       }
 
-      if (!validateAdminStep(1) || !validateAdminStep(2)) return;
+      for (let i = 0; i < adminStepGroups.length; i++) {
+        if (!validateQuestionList(adminStepGroups[i].questions)) {
+          setAdminStep(i);
+          return;
+        }
+      }
+
+      const formatAns = (val: any) =>
+        typeof val === "boolean"
+          ? val
+            ? "Ya, bersedia"
+            : "Tidak"
+          : Array.isArray(val)
+          ? val.join(", ")
+          : String(val || "").trim();
 
       const structuredAnswers = {
-        divisi: selectedAdminSpec.label,
+        divisi: selectedDivision,
+        divisi_cadangan: backupDivision || null,
+        data_diri: OPREC_PERSONAL_QUESTIONS.map((q) => ({
+          field_key: q.field_key,
+          question: q.label,
+          answer: formatAns(adminAnswers[q.field_key]),
+        })),
         umum: OPREC_GENERAL_QUESTIONS.map((q) => ({
           field_key: q.field_key,
           question: q.label,
-          answer: (adminAnswers[q.field_key] || "").trim(),
+          answer: formatAns(adminAnswers[q.field_key]),
         })),
-        khusus: selectedAdminSpec.questions.map((q) => ({
+        divisi_detail: OPREC_DIVISION_QUESTIONS.filter(isQuestionVisible).map((q) => ({
           field_key: q.field_key,
           question: q.label,
-          answer: (adminAnswers[q.field_key] || "").trim(),
+          answer: formatAns(adminAnswers[q.field_key]),
         })),
       };
 
       const mainMotivation =
-        (adminAnswers[OPREC_GENERAL_QUESTIONS[0].field_key] || "").trim() ||
-        `Pendaftaran Admin Divisi ${selectedAdminSpec.label}`;
+        String(adminAnswers["oprec26_umum_motivasi"] || "").trim() ||
+        `Pendaftaran Admin Divisi ${selectedDivision}`;
 
       setSubmitting(true);
       try {
@@ -225,11 +462,13 @@ export default function RoleApplicationPanel({
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             role_type: "admin",
-            divisi: selectedAdminSpec.label,
+            divisi: selectedDivision,
             alasan: mainMotivation,
-            pengalaman: (adminAnswers[OPREC_GENERAL_QUESTIONS[1].field_key] || "").trim(),
-            ketersediaan: (adminAnswers[OPREC_GENERAL_QUESTIONS[3].field_key] || "").trim(),
-            portofolio_url: portofolioUrl.trim(),
+            pengalaman: String(adminAnswers["oprec26_umum_pengalaman"] || "").trim(),
+            ketersediaan: `${formatAns(adminAnswers["oprec26_umum_jam_aktif"])} (${formatAns(
+              adminAnswers["oprec26_umum_waktu_minggu"]
+            )})`,
+            portofolio_url: String(adminAnswers["oprec26_portofolio"] || "").trim(),
             answers_json: structuredAnswers,
           }),
         });
@@ -239,10 +478,17 @@ export default function RoleApplicationPanel({
         } else {
           setAlert({
             type: "success",
-            msg: json.message || "Pendaftaran Admin berhasil dikirim!",
+            msg:
+              json.message ||
+              `Makasih, ${adminAnswers["oprec26_nama_panggilan"] || "Kak"}! Pendaftaran untuk ${selectedDivision} berhasil dikirim.`,
           });
-          setAdminAnswers({});
-          setPortofolioUrl("");
+          try {
+            localStorage.removeItem(draftStorageKey);
+          } catch {}
+          setAdminAnswers({
+            ...(sessionUser?.nama ? { oprec26_nama_lengkap: sessionUser.nama } : {}),
+            ...(sessionUser?.idLine ? { oprec26_id_line: sessionUser.idLine } : {}),
+          });
           setAdminStep(0);
           fetchApplications();
         }
@@ -304,11 +550,12 @@ export default function RoleApplicationPanel({
     }
   };
 
-  const ADMIN_STEP_TITLES = [
-    "Pilih Divisi",
-    "Bagian A: Pertanyaan Umum",
-    `Bagian B: ${selectedAdminSpec.label}`,
-  ];
+  const currentStepTitle =
+    adminStep < 3 ? adminStepGroups[adminStep].title : "Tinjau & Kirim";
+  const currentStepSubtitle =
+    adminStep < 3
+      ? adminStepGroups[adminStep].subtitle
+      : "Periksa kembali seluruh isianmu sebelum mengirim pendaftaran.";
 
   return (
     <div ref={cardTopRef} style={{ display: "flex", flexDirection: "column", gap: 20 }}>
@@ -320,7 +567,7 @@ export default function RoleApplicationPanel({
           </div>
           <h1 className={styles.title}>Daftar Admin &amp; Volunteer</h1>
           <p className={styles.subtitle}>
-            Tertarik ikut bantu ngurus project dan kegiatan Cavallery untuk Erine? Daftar di sini ya.
+            Formulir pendaftaran Admin di sini sama dengan halaman resmi Oprec Admin Cavallery.
           </p>
         </div>
 
@@ -386,7 +633,7 @@ export default function RoleApplicationPanel({
               )}
             </div>
             <p style={{ margin: 0, fontSize: "0.78rem", color: "var(--fg-muted)", lineHeight: 1.45 }}>
-              Pengurus aktif Cavallery (Korlap, Social Media, Designer, Designer Esport, Admin Esport, Video Editor).
+              Lapangan &amp; event, humas, desain &amp; ilustrasi, media &amp; konten, esports, web &amp; IT, atau usulanmu sendiri.
             </p>
           </button>
 
@@ -519,7 +766,7 @@ export default function RoleApplicationPanel({
 
             {roleType === "admin" ? (
               <>
-                {/* Progress Bar Halaman Bertahap */}
+                {/* Progress Bar 4 Langkah + Hapus Draf */}
                 <div
                   style={{
                     padding: "12px 14px",
@@ -539,11 +786,26 @@ export default function RoleApplicationPanel({
                     }}
                   >
                     <span style={{ fontSize: "0.76rem", fontWeight: 800, color: "var(--gold)" }}>
-                      Halaman {adminStep + 1} dari 3
+                      Langkah {adminStep + 1} dari 4 — {currentStepTitle}
                     </span>
-                    <span style={{ fontSize: "0.8rem", fontWeight: 700, color: "var(--fg)" }}>
-                      {ADMIN_STEP_TITLES[adminStep]}
-                    </span>
+                    <button
+                      type="button"
+                      onClick={handleClearDraft}
+                      style={{
+                        background: "none",
+                        border: "none",
+                        color: "var(--fg-muted)",
+                        fontSize: "0.75rem",
+                        fontWeight: 700,
+                        cursor: "pointer",
+                        textDecoration: "underline",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 4,
+                      }}
+                    >
+                      <i className="bx bx-trash" /> Hapus draf
+                    </button>
                   </div>
                   <div
                     style={{
@@ -556,163 +818,330 @@ export default function RoleApplicationPanel({
                   >
                     <div
                       style={{
-                        width: `${Math.round(((adminStep + 1) / 3) * 100)}%`,
+                        width: `${Math.round(((adminStep + 1) / 4) * 100)}%`,
                         height: "100%",
                         background: "var(--gold)",
                         transition: "width 0.25s ease",
                       }}
                     />
                   </div>
+                  <p style={{ margin: "8px 0 0", fontSize: "0.78rem", color: "var(--fg-muted)" }}>
+                    {currentStepSubtitle}
+                  </p>
                 </div>
 
-                {/* HALAMAN 1: PILIH DIVISI */}
-                {adminStep === 0 && (
-                  <div className={styles.field}>
-                    <div className={styles.labelRow}>
-                      <label className={styles.label}>Pilih Divisi Admin Cavallery</label>
-                      <span className={styles.badgeWajib}>WAJIB</span>
-                    </div>
-                    <select
-                      className={styles.select}
-                      value={adminDivisi}
-                      onChange={(e) => setAdminDivisi(e.target.value)}
-                    >
-                      {OPREC_ADMIN_DIVISIONS.map((d) => (
-                        <option key={d.id} value={d.id}>
-                          {d.label}
-                        </option>
-                      ))}
-                    </select>
-                    <span style={{ fontSize: "0.78rem", color: "var(--fg-muted)", marginTop: 6 }}>
-                      {selectedAdminSpec.shortDesc}
-                    </span>
-                  </div>
-                )}
+                {/* LANGKAH 1-3: FORM PERTANYAAN */}
+                {adminStep < 3 ? (
+                  <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+                    {adminStepGroups[adminStep].questions.map((q) => {
+                      const val = adminAnswers[q.field_key] ?? "";
+                      const required = isQuestionRequired(q);
+                      const fErr = fieldErrors[q.field_key];
+                      const charLen = typeof val === "string" ? val.trim().length : 0;
+                      const minChars = q.validation?.min;
 
-                {/* HALAMAN 2: BAGIAN A — PERTANYAAN UMUM */}
-                {adminStep === 1 && (
-                  <div
-                    style={{
-                      padding: "14px 16px",
-                      borderRadius: 14,
-                      background: "rgba(229, 120, 48, 0.06)",
-                      border: "1px solid rgba(229, 120, 48, 0.25)",
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: 14,
-                    }}
-                  >
-                    <div
-                      style={{
-                        fontWeight: 800,
-                        fontSize: "0.92rem",
-                        color: "var(--gold)",
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 6,
-                      }}
-                    >
-                      <i className="bx bx-list-ul" /> A. Pertanyaan Umum (Untuk Semua Pendaftar)
-                    </div>
+                      return (
+                        <div
+                          key={q.field_key}
+                          ref={(el) => {
+                            fieldRefs.current[q.field_key] = el;
+                          }}
+                          className={styles.field}
+                          style={{ margin: 0 }}
+                        >
+                          <div className={styles.labelRow}>
+                            <label className={styles.label} style={{ lineHeight: 1.4 }}>
+                              {q.label}
+                            </label>
+                            {required ? (
+                              <span className={styles.badgeWajib}>WAJIB</span>
+                            ) : (
+                              <span className={styles.badgeOpsional}>OPSIONAL</span>
+                            )}
+                          </div>
+                          {q.help_text && (
+                            <span style={{ fontSize: "0.75rem", color: "var(--fg-muted)", marginBottom: 4 }}>
+                              {q.help_text}
+                            </span>
+                          )}
 
-                    {OPREC_GENERAL_QUESTIONS.map((q, idx) => (
-                      <div key={q.field_key} className={styles.field} style={{ margin: 0 }}>
-                        <div className={styles.labelRow}>
-                          <label className={styles.label} style={{ lineHeight: 1.4 }}>
-                            {idx + 1}. {q.label}
-                          </label>
-                          <span className={styles.badgeWajib}>WAJIB</span>
+                          {q.type === "textarea" ? (
+                            <>
+                              <textarea
+                                className={styles.input}
+                                rows={3}
+                                style={{
+                                  minHeight: 88,
+                                  resize: "vertical",
+                                  paddingTop: 10,
+                                  ...(fErr ? { borderColor: "#ef4444" } : {}),
+                                }}
+                                placeholder={q.placeholder || ""}
+                                value={val}
+                                onChange={(e) => handleAdminAnswerChange(q.field_key, e.target.value)}
+                                required={required}
+                              />
+                              <div
+                                style={{
+                                  display: "flex",
+                                  justifyContent: "flex-end",
+                                  fontSize: "0.72rem",
+                                  marginTop: 4,
+                                  color:
+                                    minChars && charLen < minChars
+                                      ? "#f59e0b"
+                                      : minChars && charLen >= minChars
+                                      ? "#10b981"
+                                      : "var(--fg-muted)",
+                                }}
+                              >
+                                {minChars ? `${charLen}/${minChars} karakter` : `${charLen} karakter`}
+                              </div>
+                            </>
+                          ) : q.type === "select" ? (
+                            <select
+                              className={styles.select}
+                              value={val}
+                              onChange={(e) => handleAdminAnswerChange(q.field_key, e.target.value)}
+                              required={required}
+                              style={fErr ? { borderColor: "#ef4444" } : undefined}
+                            >
+                              <option value="">
+                                {q.field_key === "oprec26_divisi_cadangan"
+                                  ? "-- Tidak ada / Opsional --"
+                                  : `-- Pilih ${q.label} --`}
+                              </option>
+                              {q.options?.map((opt) => (
+                                <option key={opt} value={opt}>
+                                  {opt}
+                                </option>
+                              ))}
+                            </select>
+                          ) : q.type === "radio" ? (
+                            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 4 }}>
+                              {q.options?.map((opt) => {
+                                const isSelected = val === opt;
+                                return (
+                                  <button
+                                    key={opt}
+                                    type="button"
+                                    onClick={() => handleAdminAnswerChange(q.field_key, opt)}
+                                    style={{
+                                      padding: "9px 14px",
+                                      borderRadius: 10,
+                                      border: isSelected
+                                        ? "2px solid var(--gold)"
+                                        : "1px solid var(--border)",
+                                      background: isSelected
+                                        ? "rgba(229, 120, 48, 0.14)"
+                                        : "var(--surface)",
+                                      color: isSelected ? "var(--gold)" : "var(--fg)",
+                                      fontWeight: isSelected ? 700 : 500,
+                                      fontSize: "0.85rem",
+                                      cursor: "pointer",
+                                      display: "inline-flex",
+                                      alignItems: "center",
+                                      gap: 6,
+                                    }}
+                                  >
+                                    <i
+                                      className={
+                                        isSelected ? "bx bx-radio-circle-marked" : "bx bx-radio-circle"
+                                      }
+                                    />
+                                    {opt}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          ) : q.type === "checkbox" ? (
+                            !q.options || q.options.length <= 1 ? (
+                              <label
+                                style={{
+                                  display: "flex",
+                                  alignItems: "flex-start",
+                                  gap: 10,
+                                  padding: "11px 13px",
+                                  borderRadius: 10,
+                                  background: Boolean(val)
+                                    ? "rgba(229, 120, 48, 0.12)"
+                                    : "var(--surface)",
+                                  border: fErr
+                                    ? "1.5px solid #ef4444"
+                                    : Boolean(val)
+                                    ? "1.5px solid var(--gold)"
+                                    : "1px solid var(--border)",
+                                  cursor: "pointer",
+                                }}
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={Boolean(val)}
+                                  onChange={() => handleCheckboxToggle(q.field_key, "", true)}
+                                  style={{ width: 18, height: 18, accentColor: "var(--gold)", marginTop: 2, flexShrink: 0 }}
+                                />
+                                <span style={{ fontSize: "0.85rem", color: "var(--fg)", lineHeight: 1.45 }}>
+                                  {q.options?.[0] || q.label}
+                                </span>
+                              </label>
+                            ) : (
+                              <div
+                                style={{
+                                  display: "grid",
+                                  gridTemplateColumns:
+                                    q.field_key === "oprec26_persetujuan"
+                                      ? "1fr"
+                                      : "repeat(auto-fill, minmax(150px, 1fr))",
+                                  gap: 8,
+                                }}
+                              >
+                                {q.options.map((opt) => {
+                                  const arr = Array.isArray(val) ? val : [];
+                                  const checked = arr.includes(opt);
+                                  return (
+                                    <label
+                                      key={opt}
+                                      style={{
+                                        display: "flex",
+                                        alignItems: "flex-start",
+                                        gap: 9,
+                                        padding: "10px 12px",
+                                        borderRadius: 10,
+                                        background: checked
+                                          ? "rgba(229, 120, 48, 0.12)"
+                                          : "var(--surface)",
+                                        border: fErr && !checked
+                                          ? "1.5px solid #ef4444"
+                                          : checked
+                                          ? "1.5px solid var(--gold)"
+                                          : "1px solid var(--border)",
+                                        cursor: "pointer",
+                                      }}
+                                    >
+                                      <input
+                                        type="checkbox"
+                                        checked={checked}
+                                        onChange={() => handleCheckboxToggle(q.field_key, opt, false)}
+                                        style={{ width: 17, height: 17, accentColor: "var(--gold)", marginTop: 2, flexShrink: 0 }}
+                                      />
+                                      <span style={{ fontSize: "0.83rem", color: "var(--fg)", lineHeight: 1.4 }}>
+                                        {opt}
+                                      </span>
+                                    </label>
+                                  );
+                                })}
+                              </div>
+                            )
+                          ) : (
+                            <input
+                              type={q.type}
+                              className={styles.input}
+                              placeholder={q.placeholder || ""}
+                              value={val}
+                              onChange={(e) => handleAdminAnswerChange(q.field_key, e.target.value)}
+                              required={required}
+                              style={fErr ? { borderColor: "#ef4444" } : undefined}
+                            />
+                          )}
+
+                          {fErr && (
+                            <div
+                              style={{
+                                marginTop: 4,
+                                fontSize: "0.76rem",
+                                color: "#f87171",
+                                fontWeight: 600,
+                                display: "flex",
+                                alignItems: "center",
+                                gap: 4,
+                              }}
+                            >
+                              <i className="bx bx-error-circle" />
+                              <span>{fErr}</span>
+                            </div>
+                          )}
                         </div>
-                        <textarea
-                          className={styles.input}
-                          rows={3}
-                          style={{ minHeight: 82, resize: "vertical", paddingTop: 10 }}
-                          placeholder={q.placeholder || "Tulis jawaban kamu di sini..."}
-                          value={adminAnswers[q.field_key] || ""}
-                          onChange={(e) => handleAdminAnswerChange(q.field_key, e.target.value)}
-                          required
-                        />
+                      );
+                    })}
+                  </div>
+                ) : (
+                  /* LANGKAH 4: TINJAU & KIRIM */
+                  <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                    {adminStepGroups.map((grp, sIdx) => (
+                      <div
+                        key={grp.title}
+                        style={{
+                          padding: "13px 15px",
+                          borderRadius: 12,
+                          background: "var(--surface)",
+                          border: "1px solid var(--border)",
+                          display: "flex",
+                          flexDirection: "column",
+                          gap: 9,
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                            borderBottom: "1px solid var(--border)",
+                            paddingBottom: 7,
+                          }}
+                        >
+                          <strong style={{ color: "var(--gold)", fontSize: "0.86rem" }}>
+                            {grp.title}
+                          </strong>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setAdminStep(sIdx);
+                              scrollCardTop();
+                            }}
+                            style={{
+                              padding: "4px 11px",
+                              borderRadius: 7,
+                              border: "1px solid rgba(229, 120, 48, 0.45)",
+                              background: "rgba(229, 120, 48, 0.1)",
+                              color: "var(--gold)",
+                              fontSize: "0.74rem",
+                              fontWeight: 700,
+                              cursor: "pointer",
+                            }}
+                          >
+                            Ubah
+                          </button>
+                        </div>
+
+                        {grp.questions.map((q) => {
+                          const v = adminAnswers[q.field_key];
+                          const display =
+                            v === undefined || v === null || v === ""
+                              ? "-"
+                              : typeof v === "boolean"
+                              ? v
+                                ? "Ya, bersedia"
+                                : "Belum dicentang"
+                              : Array.isArray(v)
+                              ? v.join(", ")
+                              : String(v);
+                          return (
+                            <div
+                              key={q.field_key}
+                              style={{ borderBottom: "1px solid rgba(128,128,128,0.12)", paddingBottom: 6 }}
+                            >
+                              <div style={{ fontSize: "0.73rem", color: "var(--fg-muted)", fontWeight: 700 }}>
+                                {q.label}
+                              </div>
+                              <div style={{ fontSize: "0.84rem", color: "var(--fg)", marginTop: 2, whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
+                                {display}
+                              </div>
+                            </div>
+                          );
+                        })}
                       </div>
                     ))}
                   </div>
-                )}
-
-                {/* HALAMAN 3: BAGIAN B — PERTANYAAN KHUSUS DIVISI */}
-                {adminStep === 2 && (
-                  <>
-                    <div
-                      style={{
-                        padding: "14px 16px",
-                        borderRadius: 14,
-                        background: "var(--surface)",
-                        border: "1px solid var(--border)",
-                        display: "flex",
-                        flexDirection: "column",
-                        gap: 14,
-                      }}
-                    >
-                      <div
-                        style={{
-                          fontWeight: 800,
-                          fontSize: "0.92rem",
-                          color: "var(--primary)",
-                          display: "flex",
-                          alignItems: "center",
-                          gap: 6,
-                        }}
-                      >
-                        <i className="bx bx-briefcase-alt-2" style={{ color: "var(--gold)" }} /> B.
-                        Pertanyaan Khusus — {selectedAdminSpec.label}
-                      </div>
-
-                      {selectedAdminSpec.questions.map((q, idx) => (
-                        <div key={q.field_key} className={styles.field} style={{ margin: 0 }}>
-                          <div className={styles.labelRow}>
-                            <label className={styles.label} style={{ lineHeight: 1.4 }}>
-                              {idx + 1}. {q.label}
-                            </label>
-                            <span className={styles.badgeWajib}>WAJIB</span>
-                          </div>
-                          {q.type === "text" ? (
-                            <input
-                              type="text"
-                              className={styles.input}
-                              placeholder={q.placeholder || "Tulis jawaban kamu di sini..."}
-                              value={adminAnswers[q.field_key] || ""}
-                              onChange={(e) => handleAdminAnswerChange(q.field_key, e.target.value)}
-                              required
-                            />
-                          ) : (
-                            <textarea
-                              className={styles.input}
-                              rows={3}
-                              style={{ minHeight: 82, resize: "vertical", paddingTop: 10 }}
-                              placeholder={q.placeholder || "Tulis jawaban kamu di sini..."}
-                              value={adminAnswers[q.field_key] || ""}
-                              onChange={(e) => handleAdminAnswerChange(q.field_key, e.target.value)}
-                              required
-                            />
-                          )}
-                        </div>
-                      ))}
-                    </div>
-
-                    <div className={styles.field}>
-                      <div className={styles.labelRow}>
-                        <label className={styles.label}>
-                          Link Portofolio / Hasil Karya
-                        </label>
-                        <span className={styles.badgeOpsional}>OPSIONAL</span>
-                      </div>
-                      <input
-                        type="url"
-                        className={styles.input}
-                        placeholder="https://drive.google.com/... atau link sosmed"
-                        value={portofolioUrl}
-                        onChange={(e) => setPortofolioUrl(e.target.value)}
-                      />
-                    </div>
-                  </>
                 )}
 
                 {/* Navigasi Halaman Bertahap */}
@@ -751,7 +1180,7 @@ export default function RoleApplicationPanel({
                     <div />
                   )}
 
-                  {adminStep < 2 ? (
+                  {adminStep < 3 ? (
                     <button
                       type="button"
                       className={styles.submitBtn}

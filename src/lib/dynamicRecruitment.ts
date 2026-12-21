@@ -1,6 +1,12 @@
 import { query, isMySqlConfigured } from "@/lib/mysql";
 import getPool from "@/lib/mysql";
-import { OPREC_GENERAL_QUESTIONS, OPREC_ADMIN_DIVISIONS } from "@/lib/oprecAdminQuestions";
+import {
+  OPREC_PERSONAL_QUESTIONS,
+  OPREC_GENERAL_QUESTIONS,
+  OPREC_DIVISION_QUESTIONS,
+  OPREC_AGREEMENT_OPTIONS,
+  FIELD_ROLE_NAMES,
+} from "@/lib/oprecAdminQuestions";
 
 export type QuestionType =
   | "text"
@@ -177,7 +183,7 @@ export async function ensureDynamicRecruitmentTables(): Promise<void> {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
     `);
 
-    // 5. Sinkronisasi pertanyaan oprec admin Cavallery (nonaktifkan pertanyaan lama tanpa menghapus)
+    // 5. Sinkronisasi pertanyaan oprec admin Cavallery 2026 (nonaktifkan pertanyaan lama tanpa menghapus)
     try {
       const adminRecs = await query<any[]>(
         "SELECT id FROM `recruitments` WHERE `role_id` = 'admin'"
@@ -185,71 +191,58 @@ export async function ensureDynamicRecruitmentTables(): Promise<void> {
       if (adminRecs && adminRecs.length > 0) {
         for (const rec of adminRecs) {
           const existingNew = await query<any[]>(
-            "SELECT COUNT(*) AS c FROM `recruitment_questions` WHERE `recruitment_id` = ? AND `field_key` LIKE 'oprec26_%'",
+            "SELECT COUNT(*) AS c FROM `recruitment_questions` WHERE `recruitment_id` = ? AND `field_key` = 'oprec26_nama_panggilan' AND `is_active` = 1",
             [rec.id]
           );
           if (!existingNew || Number(existingNew[0]?.c || 0) === 0) {
-            // Nonaktifkan pertanyaan lama tanpa menghapus
+            // Nonaktifkan pertanyaan lama tanpa menghapus riwayat jawaban
             await query(
               "UPDATE `recruitment_questions` SET `is_active` = 0 WHERE `recruitment_id` = ?",
               [rec.id]
             );
 
             let sortOrder = 1;
-            // A. Pertanyaan Umum
-            for (const q of OPREC_GENERAL_QUESTIONS) {
+            const upsertOprecQ = async (
+              q: (typeof OPREC_PERSONAL_QUESTIONS)[number],
+              fallbackHelp: string
+            ) => {
               await query(
                 `INSERT INTO \`recruitment_questions\`
-                 (\`recruitment_id\`, \`label\`, \`field_key\`, \`type\`, \`placeholder\`, \`help_text\`, \`is_required\`, \`sort_order\`, \`is_active\`)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)
-                 ON DUPLICATE KEY UPDATE \`is_active\` = 1`,
+                 (\`recruitment_id\`, \`label\`, \`field_key\`, \`type\`, \`placeholder\`, \`help_text\`, \`is_required\`, \`options\`, \`validation\`, \`sort_order\`, \`is_active\`)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+                 ON DUPLICATE KEY UPDATE
+                   \`label\` = VALUES(\`label\`),
+                   \`type\` = VALUES(\`type\`),
+                   \`placeholder\` = VALUES(\`placeholder\`),
+                   \`help_text\` = VALUES(\`help_text\`),
+                   \`is_required\` = VALUES(\`is_required\`),
+                   \`options\` = VALUES(\`options\`),
+                   \`validation\` = VALUES(\`validation\`),
+                   \`sort_order\` = VALUES(\`sort_order\`),
+                   \`is_active\` = 1`,
                 [
                   rec.id,
                   q.label.slice(0, 255),
                   q.field_key,
                   q.type,
                   q.placeholder || null,
-                  "Bagian A: Pertanyaan Umum (Wajib untuk semua pendaftar)",
+                  q.help_text || fallbackHelp,
                   q.is_required ? 1 : 0,
+                  q.options ? JSON.stringify(q.options) : null,
+                  q.validation ? JSON.stringify(q.validation) : null,
                   sortOrder++,
                 ]
               );
+            };
+
+            for (const q of OPREC_PERSONAL_QUESTIONS) {
+              await upsertOprecQ(q, "Langkah 1: Data Diri");
             }
-
-            // Pilihan Divisi Admin
-            await query(
-              `INSERT INTO \`recruitment_questions\`
-               (\`recruitment_id\`, \`label\`, \`field_key\`, \`type\`, \`placeholder\`, \`help_text\`, \`is_required\`, \`options\`, \`sort_order\`, \`is_active\`)
-               VALUES (?, ?, 'oprec26_divisi', 'select', NULL, ?, 1, ?, ?, 1)
-               ON DUPLICATE KEY UPDATE \`is_active\` = 1`,
-              [
-                rec.id,
-                "Pilih Divisi Admin yang Kamu Lamar",
-                "Pilih salah satu divisi, lalu isi pertanyaan khusus divisi tersebut di bawah.",
-                JSON.stringify(OPREC_ADMIN_DIVISIONS.map((d) => d.label)),
-                sortOrder++,
-              ]
-            );
-
-            // B. Pertanyaan Khusus per Divisi
-            for (const div of OPREC_ADMIN_DIVISIONS) {
-              for (const q of div.questions) {
-                await query(
-                  `INSERT INTO \`recruitment_questions\`
-                   (\`recruitment_id\`, \`label\`, \`field_key\`, \`type\`, \`placeholder\`, \`help_text\`, \`is_required\`, \`sort_order\`, \`is_active\`)
-                   VALUES (?, ?, ?, ?, ?, ?, 0, ?, 1)
-                   ON DUPLICATE KEY UPDATE \`is_active\` = 1`,
-                  [
-                    rec.id,
-                    q.label.slice(0, 255),
-                    q.field_key,
-                    q.type,
-                    q.placeholder || null,
-                    `Bagian B — Khusus Divisi: ${div.label} (Isi jika memilih divisi ini)`,
-                    sortOrder++,
-                  ]
-                );
-              }
+            for (const q of OPREC_GENERAL_QUESTIONS) {
+              await upsertOprecQ(q, "Langkah 2: Bagian A — Pertanyaan Umum");
+            }
+            for (const q of OPREC_DIVISION_QUESTIONS) {
+              await upsertOprecQ(q, "Langkah 3: Bagian B — Divisi");
             }
           }
         }
@@ -759,8 +752,16 @@ export async function submitApplication(params: {
     return { success: false, message: "Pendaftaran rekrutmen ini sedang ditutup atau tidak aktif." };
   }
 
-  // Validasi persetujuan uang kas pada server untuk pendaftaran admin
-  if (recruitment.role_id === "admin") {
+  // 2. Ambil semua pertanyaan aktif untuk recruitment ini
+  const questions = await getQuestionsByRecruitment(recruitmentId, true);
+  if (questions.length === 0) {
+    return { success: false, message: "Belum ada formulir pertanyaan yang diatur untuk pendaftaran ini." };
+  }
+
+  const isOprec26Form = questions.some((q) => q.field_key === "oprec26_nama_panggilan");
+
+  // Validasi persetujuan uang kas untuk form admin non-oprec26 jika ada field kas_agreement
+  if (recruitment.role_id === "admin" && !isOprec26Form) {
     const kasAgreed = answers["kas_agreement"];
     if (kasAgreed !== true && kasAgreed !== "true" && kasAgreed !== 1 && kasAgreed !== "1") {
       return {
@@ -770,10 +771,79 @@ export async function submitApplication(params: {
     }
   }
 
-  // 2. Ambil semua pertanyaan aktif untuk recruitment ini
-  const questions = await getQuestionsByRecruitment(recruitmentId, true);
-  if (questions.length === 0) {
-    return { success: false, message: "Belum ada formulir pertanyaan yang diatur untuk pendaftaran ini." };
+  // Validasi khusus Oprec Admin 2026 di server
+  if (isOprec26Form) {
+    const mainDiv = String(answers["oprec26_divisi"] || "").trim();
+    const backupDiv = String(answers["oprec26_divisi_cadangan"] || "").trim();
+    const isDesgraf = mainDiv === "Desainer Grafis" || backupDiv === "Desainer Grafis";
+    const isUsulan = mainDiv === "Usulan sendiri" || backupDiv === "Usulan sendiri";
+    const isFieldRole = FIELD_ROLE_NAMES.has(mainDiv) || FIELD_ROLE_NAMES.has(backupDiv);
+
+    const usiaRaw = answers["oprec26_usia"];
+    const usiaNum = Number(usiaRaw);
+    if (usiaRaw === undefined || usiaRaw === null || String(usiaRaw).trim() === "" || isNaN(usiaNum) || usiaNum < 10 || usiaNum > 80) {
+      return { success: false, message: "Isi usia dengan angka yang wajar." };
+    }
+
+    const motivasi = String(answers["oprec26_umum_motivasi"] || "").trim();
+    if (motivasi.length < 50) {
+      return { success: false, message: `Minimal 50 karakter, baru ${motivasi.length}.` };
+    }
+
+    if (backupDiv && backupDiv === mainDiv) {
+      return { success: false, message: "Pilih yang beda dari divisi utama." };
+    }
+
+    if (isDesgraf && !String(answers["oprec26_penempatan_desgraf"] || "").trim()) {
+      return { success: false, message: 'Penempatan Desainer Grafis wajib dipilih.' };
+    }
+
+    if (isUsulan) {
+      if (!String(answers["oprec26_usulan_peran"] || "").trim()) {
+        return { success: false, message: 'Nama peran atau divisi yang kamu usulkan wajib diisi.' };
+      }
+      if (!String(answers["oprec26_usulan_manfaat"] || "").trim()) {
+        return { success: false, message: 'Apa yang mau kamu kerjakan dan manfaatnya wajib diisi.' };
+      }
+    }
+
+    if (isFieldRole) {
+      const jabo = String(answers["oprec26_domisili_jabodetabek"] || "").trim();
+      if (!jabo) {
+        return { success: false, message: 'Pertanyaan domisili Jabodetabek wajib diisi.' };
+      }
+      if (jabo !== "Ya") {
+        return {
+          success: false,
+          message:
+            "Maaf, peran lapangan hanya untuk domisili Jabodetabek. Ganti divisi utama atau cadangan yang termasuk peran lapangan.",
+        };
+      }
+      if (!String(answers["oprec26_kesiapan_offline"] || "").trim()) {
+        return { success: false, message: 'Kesiapan terlibat langsung di kegiatan offline wajib dipilih.' };
+      }
+    }
+
+    const portfolio = String(answers["oprec26_portofolio"] || "").trim();
+    if (portfolio && !/^https?:\/\//i.test(portfolio)) {
+      return { success: false, message: "Link harus diawali http:// atau https://" };
+    }
+
+    const waChecked = answers["oprec26_wa_bersedia"];
+    const waValid =
+      waChecked === true ||
+      waChecked === "true" ||
+      (Array.isArray(waChecked) && waChecked.length > 0);
+    if (!waValid) {
+      return { success: false, message: "Centang kesediaan memberikan nomor WhatsApp untuk lanjut." };
+    }
+
+    const persetujuan = Array.isArray(answers["oprec26_persetujuan"])
+      ? answers["oprec26_persetujuan"]
+      : [];
+    if (persetujuan.length < OPREC_AGREEMENT_OPTIONS.length) {
+      return { success: false, message: "Centang semua untuk lanjut." };
+    }
   }
 
   // 3. Validasi Server Side untuk setiap pertanyaan
@@ -874,15 +944,19 @@ export async function submitApplication(params: {
     return null;
   };
 
-  const fullName = findAnswer(["nama", "full_name", "fullname"]) || "Pendaftar";
-  const nickname = findAnswer(["panggilan", "nickname"]);
+  const fullName =
+    findAnswer(["oprec26_nama_lengkap", "nama_lengkap", "full_name", "fullname", "nama"]) ||
+    "Pendaftar";
+  const nickname = findAnswer(["oprec26_nama_panggilan", "panggilan", "nickname"]);
   const email = findAnswer(["email", "surel"]);
-  const city = findAnswer(["kota", "domisili", "city"]) || "-";
-  const whatsapp = findAnswer(["wa", "whatsapp", "telepon", "phone", "kontak"]) || "-";
-  const lineId = findAnswer(["line_id", "id_line", "line"]);
+  const city = findAnswer(["oprec26_kota_domisili", "kota", "domisili", "city"]) || "-";
+  const whatsapp =
+    findAnswer(["wa", "whatsapp", "telepon", "phone", "kontak"]) ||
+    (answers["oprec26_wa_bersedia"] ? "Bersedia via LINE jika diterima" : "-");
+  const lineId = findAnswer(["oprec26_id_line", "line_id", "id_line", "line"]);
   const lineDisplayName = findAnswer(["line_display_name", "display_name", "nama_line"]);
-  const division = findAnswer(["divisi", "division", "posisi", "admin_position", "role"]);
-  const reason = findAnswer(["alasan", "reason", "motivasi"]);
+  const division = findAnswer(["oprec26_divisi", "divisi", "division", "posisi", "admin_position", "role"]);
+  const reason = findAnswer(["oprec26_umum_motivasi", "alasan", "reason", "motivasi"]);
 
   // 5. Eksekusi Transaksi Database (Submissions + Answers Snapshots)
   const pool = getPool();

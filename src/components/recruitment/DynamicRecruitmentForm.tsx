@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useRef, useEffect } from "react";
 import type { Recruitment, RecruitmentQuestion } from "@/lib/dynamicRecruitment";
+import { FIELD_ROLE_NAMES, OPREC_AGREEMENT_OPTIONS } from "@/lib/oprecAdminQuestions";
 import styles from "@/app/join/page.module.css";
 
 interface DynamicRecruitmentFormProps {
@@ -12,31 +13,16 @@ interface DynamicRecruitmentFormProps {
   onCancel?: () => void;
 }
 
-const DIVISION_PREFIX_MAP: Record<string, string> = {
-  "Koordinator Lapangan (Korlap)": "oprec26_korlap_",
-  "Social Media (Content Planner)": "oprec26_socmed_",
-  "Designer": "oprec26_design_",
-  "Designer Esport": "oprec26_desport_",
-  "Admin Esport": "oprec26_aesport_",
-  "Video Editor": "oprec26_video_",
-  "Humas & Moderator": "oprec26_komunitas_",
-  "Usulan Sendiri": "oprec26_usulan_",
-};
-
 const CARD_TO_FORM_DIVISION_MAP: Record<string, string> = {
-  "Lapangan & Event": "Koordinator Lapangan (Korlap)",
-  "Media": "Social Media (Content Planner)",
-  "Kreatif": "Designer",
-  "eSports": "Admin Esport",
-  "Komunitas": "Humas & Moderator",
-  "Usulan Sendiri": "Usulan Sendiri",
+  "Lapangan & Event": "Koordinator Lapangan",
+  Humas: "Humas",
+  "Desain & Ilustrasi": "Desainer Grafis",
+  "Media & Konten": "Content Planner",
+  Esports: "Admin Esports",
+  "Web & IT": "Web Developer",
+  "Usulan sendiri": "Usulan sendiri",
+  "Usulan Sendiri": "Usulan sendiri",
 };
-
-const ALL_DIVISION_PREFIXES = Object.values(DIVISION_PREFIX_MAP);
-
-function isDivisionSpecificQuestion(fieldKey: string): boolean {
-  return ALL_DIVISION_PREFIXES.some((prefix) => fieldKey.startsWith(prefix));
-}
 
 interface FormStep {
   id: string;
@@ -56,18 +42,24 @@ export default function DynamicRecruitmentForm({
   const draftStorageKey = `cava_join_draft_${recruitment.id}`;
   const [formData, setFormData] = useState<Record<string, any>>({});
   const [draftLoaded, setDraftLoaded] = useState(false);
-  const [uploadingField, setUploadingField] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [submitted, setSubmitted] = useState(false);
   const [submissionId, setSubmissionId] = useState<number | null>(null);
   const [registrationNumber, setRegistrationNumber] = useState<string>("");
   const [copiedSummary, setCopiedSummary] = useState(false);
   const [currentStep, setCurrentStep] = useState(0);
   const formTopRef = useRef<HTMLFormElement>(null);
+  const fieldRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
   // Honeypot field for anti-bot
   const [honeypot, setHoneypot] = useState("");
+
+  const hasOprec26 = useMemo(
+    () => questions.some((q) => q.field_key === "oprec26_nama_panggilan"),
+    [questions]
+  );
 
   // Load saved draft from localStorage and apply initialDivision if provided
   useEffect(() => {
@@ -100,56 +92,88 @@ export default function DynamicRecruitmentForm({
   }, [formData, draftLoaded, submitted, draftStorageKey]);
 
   const sortedQuestions = useMemo(
-    () =>
-      [...questions]
-        .filter((q) => !q.field_key.toLowerCase().includes("teknologi"))
-        .sort((a, b) => a.sort_order - b.sort_order),
+    () => [...questions].sort((a, b) => a.sort_order - b.sort_order),
     [questions]
   );
 
-  // Selected division
   const selectedDivision: string =
     formData["oprec26_divisi"] || formData["division"] || "";
-  const activeDivisionPrefix = DIVISION_PREFIX_MAP[selectedDivision] || "";
+  const backupDivision: string = formData["oprec26_divisi_cadangan"] || "";
 
-  // Filter questions: only show division-specific questions matching selectedDivision
-  const visibleQuestions = useMemo(() => {
-    return sortedQuestions.filter((q) => {
-      if (!isDivisionSpecificQuestion(q.field_key)) return true;
-      if (!activeDivisionPrefix) return false;
-      return q.field_key.startsWith(activeDivisionPrefix);
-    });
-  }, [sortedQuestions, activeDivisionPrefix]);
+  const isDesgrafSelected =
+    selectedDivision === "Desainer Grafis" || backupDivision === "Desainer Grafis";
+  const isUsulanSelected =
+    selectedDivision === "Usulan sendiri" || backupDivision === "Usulan sendiri";
+  const isFieldRoleSelected =
+    FIELD_ROLE_NAMES.has(selectedDivision) || FIELD_ROLE_NAMES.has(backupDivision);
+
+  const isQuestionVisible = (q: RecruitmentQuestion): boolean => {
+    if (!hasOprec26) return true;
+    switch (q.field_key) {
+      case "oprec26_penempatan_desgraf":
+        return isDesgrafSelected;
+      case "oprec26_usulan_peran":
+      case "oprec26_usulan_manfaat":
+        return isUsulanSelected;
+      case "oprec26_domisili_jabodetabek":
+      case "oprec26_kesiapan_offline":
+        return isFieldRoleSelected;
+      default:
+        return true;
+    }
+  };
+
+  const isQuestionRequired = (q: RecruitmentQuestion): boolean => {
+    if (!hasOprec26) return Boolean(q.is_required);
+    switch (q.field_key) {
+      case "oprec26_penempatan_desgraf":
+        return isDesgrafSelected;
+      case "oprec26_usulan_peran":
+      case "oprec26_usulan_manfaat":
+        return isUsulanSelected;
+      case "oprec26_domisili_jabodetabek":
+      case "oprec26_kesiapan_offline":
+        return isFieldRoleSelected;
+      default:
+        return Boolean(q.is_required);
+    }
+  };
+
+  const visibleQuestions = useMemo(
+    () => sortedQuestions.filter((q) => isQuestionVisible(q)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [sortedQuestions, hasOprec26, isDesgrafSelected, isUsulanSelected, isFieldRoleSelected]
+  );
 
   // Build multi-step pages + Review Step
   const steps: FormStep[] = useMemo(() => {
-    const hasOprec26 = sortedQuestions.some((q) => q.field_key.startsWith("oprec26_"));
     const built: FormStep[] = [];
 
     if (hasOprec26) {
-      const personalQuestions = visibleQuestions.filter(
-        (q) => !q.field_key.startsWith("oprec26_") && q.field_key !== "kas_agreement"
-      );
+      const personalKeys = new Set([
+        "oprec26_nama_lengkap",
+        "oprec26_nama_panggilan",
+        "oprec26_usia",
+        "oprec26_kota_domisili",
+        "oprec26_id_line",
+        "oprec26_wa_bersedia",
+        "oprec26_discord",
+        "oprec26_sosmed_ngidol",
+      ]);
+
+      const personalQuestions = visibleQuestions.filter((q) => personalKeys.has(q.field_key));
       const generalQuestions = visibleQuestions.filter((q) =>
         q.field_key.startsWith("oprec26_umum_")
       );
-      const divisionSelectorAndQuestions = visibleQuestions.filter(
-        (q) =>
-          q.field_key === "oprec26_divisi" || isDivisionSpecificQuestion(q.field_key)
-      );
-      const otherOprecQuestions = visibleQuestions.filter(
-        (q) =>
-          q.field_key.startsWith("oprec26_") &&
-          !q.field_key.startsWith("oprec26_umum_") &&
-          q.field_key !== "oprec26_divisi" &&
-          !isDivisionSpecificQuestion(q.field_key)
+      const divisionQuestions = visibleQuestions.filter(
+        (q) => !personalKeys.has(q.field_key) && !q.field_key.startsWith("oprec26_umum_")
       );
 
       if (personalQuestions.length > 0) {
         built.push({
           id: "personal",
           title: "Data Diri",
-          subtitle: "Lengkapi informasi dasar diri Anda terlebih dahulu.",
+          subtitle: "Lengkapi data dirimu terlebih dahulu. Nomor WhatsApp hanya diminta jika diterima.",
           questions: personalQuestions,
         });
       }
@@ -157,20 +181,16 @@ export default function DynamicRecruitmentForm({
         built.push({
           id: "general",
           title: "Bagian A: Pertanyaan Umum",
-          subtitle: "Wajib diisi oleh seluruh pendaftar admin Cavallery.",
+          subtitle: "Jawab 6 pertanyaan umum di bawah ini dengan jujur dan jelas.",
           questions: generalQuestions,
         });
       }
-      if (divisionSelectorAndQuestions.length > 0 || otherOprecQuestions.length > 0) {
+      if (divisionQuestions.length > 0) {
         built.push({
           id: "division",
-          title: selectedDivision
-            ? `Bagian B: ${selectedDivision}`
-            : "Bagian B: Pilih Divisi & Pertanyaan Khusus",
-          subtitle: selectedDivision
-            ? `Jawab pertanyaan khusus untuk divisi ${selectedDivision}.`
-            : "Pilih divisi yang Anda lamar untuk menampilkan pertanyaan khusus divisinya.",
-          questions: [...divisionSelectorAndQuestions, ...otherOprecQuestions],
+          title: "Bagian B: Divisi",
+          subtitle: "Pilih divisi utama, divisi cadangan (opsional), dan lengkapi persetujuan.",
+          questions: divisionQuestions,
         });
       }
     } else {
@@ -187,17 +207,16 @@ export default function DynamicRecruitmentForm({
       }
     }
 
-    // Final Review & Agreement Step
     built.push({
       id: "review",
-      title: "Tinjau & Persetujuan",
-      subtitle: "Periksa kembali seluruh isian Anda sebelum mengirimkan formulir.",
+      title: "Tinjau & Kirim",
+      subtitle: "Periksa kembali seluruh isianmu sebelum mengirim formulir.",
       questions: [],
       isReview: true,
     });
 
     return built;
-  }, [sortedQuestions, visibleQuestions, selectedDivision]);
+  }, [hasOprec26, visibleQuestions]);
 
   const safeStepIndex = Math.min(currentStep, Math.max(0, steps.length - 1));
   const activeStep = steps[safeStepIndex];
@@ -209,6 +228,13 @@ export default function DynamicRecruitmentForm({
       ...prev,
       [key]: value,
     }));
+    if (fieldErrors[key]) {
+      setFieldErrors((prev) => {
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
+    }
     if (errorMsg) setErrorMsg("");
   };
 
@@ -217,6 +243,7 @@ export default function DynamicRecruitmentForm({
       localStorage.removeItem(draftStorageKey);
     } catch {}
     setFormData({});
+    setFieldErrors({});
     setCurrentStep(0);
     setErrorMsg("");
   };
@@ -232,121 +259,131 @@ export default function DynamicRecruitmentForm({
         const currentList: string[] = Array.isArray(prev[key]) ? prev[key] : [];
         if (currentList.includes(option)) {
           return { ...prev, [key]: currentList.filter((item) => item !== option) };
-        } else {
-          return { ...prev, [key]: [...currentList, option] };
         }
+        return { ...prev, [key]: [...currentList, option] };
+      });
+    }
+    if (fieldErrors[key]) {
+      setFieldErrors((prev) => {
+        const next = { ...prev };
+        delete next[key];
+        return next;
       });
     }
     if (errorMsg) setErrorMsg("");
   };
 
-  const handleFileUpload = async (key: string, file: File, validation: any) => {
-    const maxMB = validation?.maxSizeMB || 5;
-    if (file.size > maxMB * 1024 * 1024) {
-      setErrorMsg(`Ukuran file "${file.name}" melebihi batas maksimal ${maxMB}MB.`);
-      return;
-    }
-
-    setUploadingField(key);
-    setErrorMsg("");
-
-    try {
-      const data = new FormData();
-      data.append("file", file);
-
-      const res = await fetch("/api/admin/media/upload-local", {
-        method: "POST",
-        body: data,
-      });
-
-      if (res.ok) {
-        const json = await res.json();
-        const url = json.url || json.public_url || json.path || "";
-        handleFieldChange(key, url);
-      } else {
-        handleFieldChange(key, file.name);
+  const focusAndScrollField = (fieldKey: string) => {
+    const el = fieldRefs.current[fieldKey];
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      const focusable = el.querySelector<HTMLElement>("input, textarea, select, button");
+      if (focusable) {
+        setTimeout(() => focusable.focus({ preventScroll: true }), 180);
       }
-    } catch {
-      handleFieldChange(key, file.name);
-    } finally {
-      setUploadingField(null);
     }
   };
 
   const validateQuestions = (list: RecruitmentQuestion[]): boolean => {
+    const errors: Record<string, string> = {};
+    let firstErrorKey = "";
+    let firstErrorText = "";
+
+    const setErr = (key: string, msg: string) => {
+      if (!errors[key]) {
+        errors[key] = msg;
+        if (!firstErrorKey) {
+          firstErrorKey = key;
+          firstErrorText = msg;
+        }
+      }
+    };
+
     for (const q of list) {
       const val = formData[q.field_key];
-      const mustFill =
-        Boolean(q.is_required) ||
-        (Boolean(activeDivisionPrefix) && q.field_key.startsWith(activeDivisionPrefix));
+      const mustFill = isQuestionRequired(q);
 
       if (mustFill) {
-        if (
+        const isEmpty =
           val === undefined ||
           val === null ||
           (typeof val === "string" && val.trim() === "") ||
           (Array.isArray(val) && val.length === 0) ||
-          (q.type === "checkbox" && (val === false || val === 0 || val === "false"))
-        ) {
-          setErrorMsg(`"${q.label}" wajib diisi.`);
-          return false;
+          (q.type === "checkbox" && (val === false || val === 0 || val === "false"));
+
+        if (isEmpty) {
+          if (q.field_key === "oprec26_wa_bersedia") {
+            setErr(q.field_key, "Centang untuk lanjut.");
+          } else if (q.field_key === "oprec26_persetujuan") {
+            setErr(q.field_key, "Centang semua untuk lanjut.");
+          } else {
+            setErr(q.field_key, "Wajib diisi.");
+          }
+          continue;
         }
       }
 
-      if (val !== undefined && val !== null && val !== "") {
-        if (q.type === "email" && typeof val === "string") {
-          const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-          if (!emailRegex.test(val.trim())) {
-            setErrorMsg(`Format email tidak valid pada "${q.label}".`);
-            return false;
-          }
+      if (q.field_key === "oprec26_persetujuan") {
+        const arr = Array.isArray(val) ? val : [];
+        const expectedCount = q.options?.length || OPREC_AGREEMENT_OPTIONS.length;
+        if (arr.length < expectedCount) {
+          setErr(q.field_key, "Centang semua untuk lanjut.");
+          continue;
         }
+      }
 
-        if (q.type === "phone" && typeof val === "string") {
-          const phoneClean = val.replace(/\D/g, "");
-          if (phoneClean.length < 8 || phoneClean.length > 16) {
-            setErrorMsg(`Nomor telepon pada "${q.label}" harus antara 8 - 16 digit.`);
-            return false;
-          }
-        }
+      if (q.field_key === "oprec26_divisi_cadangan" && val && val === selectedDivision) {
+        setErr(q.field_key, "Pilih yang beda dari divisi utama.");
+        continue;
+      }
+
+      if (q.field_key === "oprec26_domisili_jabodetabek" && isFieldRoleSelected && val === "Tidak") {
+        setErr(
+          q.field_key,
+          "Maaf, peran lapangan hanya untuk domisili Jabodetabek. Ganti divisi utama atau cadangan yang termasuk peran lapangan."
+        );
+        continue;
+      }
+
+      if (val !== undefined && val !== null && String(val).trim() !== "") {
+        const strVal = String(val).trim();
 
         if (q.type === "number") {
-          const num = Number(val);
-          if (isNaN(num)) {
-            setErrorMsg(`"${q.label}" harus berupa angka.`);
-            return false;
-          }
-          if (q.validation?.min !== undefined && num < q.validation.min) {
-            setErrorMsg(`Nilai "${q.label}" minimal ${q.validation.min}.`);
-            return false;
-          }
-          if (q.validation?.max !== undefined && num > q.validation.max) {
-            setErrorMsg(`Nilai "${q.label}" maksimal ${q.validation.max}.`);
-            return false;
-          }
-        }
-
-        if (typeof val === "string" && (q.type === "text" || q.type === "textarea")) {
-          if (q.validation?.min !== undefined && val.trim().length < q.validation.min) {
-            setErrorMsg(`"${q.label}" minimal ${q.validation.min} karakter.`);
-            return false;
-          }
-          if (q.validation?.max !== undefined && val.trim().length > q.validation.max) {
-            setErrorMsg(`"${q.label}" maksimal ${q.validation.max} karakter.`);
-            return false;
-          }
-        }
-
-        if (q.validation?.regex && typeof val === "string") {
-          try {
-            const reg = new RegExp(q.validation.regex);
-            if (!reg.test(val)) {
-              setErrorMsg(q.validation.customError || `Format isian "${q.label}" tidak valid.`);
-              return false;
+          const num = Number(strVal);
+          if (q.field_key === "oprec26_usia") {
+            if (isNaN(num) || num < 10 || num > 80) {
+              setErr(q.field_key, "Isi usia dengan angka yang wajar.");
             }
-          } catch {}
+          } else if (isNaN(num)) {
+            setErr(q.field_key, "Harus berupa angka.");
+          } else if (q.validation?.min !== undefined && num < q.validation.min) {
+            setErr(q.field_key, `Minimal ${q.validation.min}.`);
+          } else if (q.validation?.max !== undefined && num > q.validation.max) {
+            setErr(q.field_key, `Maksimal ${q.validation.max}.`);
+          }
+        }
+
+        if (q.type === "url" && !/^https?:\/\//i.test(strVal)) {
+          setErr(q.field_key, "Link harus diawali http:// atau https://");
+        }
+
+        if (q.type === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(strVal)) {
+          setErr(q.field_key, "Format email tidak valid.");
+        }
+
+        if ((q.type === "text" || q.type === "textarea") && q.validation?.min !== undefined) {
+          if (strVal.length < q.validation.min) {
+            setErr(q.field_key, `Minimal ${q.validation.min} karakter, baru ${strVal.length}.`);
+          }
         }
       }
+    }
+
+    setFieldErrors(errors);
+    if (firstErrorKey) {
+      setErrorMsg(firstErrorText);
+      focusAndScrollField(firstErrorKey);
+      return false;
     }
     return true;
   };
@@ -358,6 +395,7 @@ export default function DynamicRecruitmentForm({
   const handleNextStep = () => {
     if (!validateQuestions(activeStep.questions)) return;
     setErrorMsg("");
+    setFieldErrors({});
     setCurrentStep((s) => Math.min(steps.length - 1, s + 1));
     scrollFormTop();
   };
@@ -365,6 +403,12 @@ export default function DynamicRecruitmentForm({
   const handlePrevStep = () => {
     setErrorMsg("");
     setCurrentStep((s) => Math.max(0, s - 1));
+    scrollFormTop();
+  };
+
+  const handleJumpToStep = (stepIndex: number) => {
+    setErrorMsg("");
+    setCurrentStep(stepIndex);
     scrollFormTop();
   };
 
@@ -379,8 +423,7 @@ export default function DynamicRecruitmentForm({
 
     if (!validateQuestions(visibleQuestions)) return;
 
-    // Validate required kas agreement
-    if (!formData["kas_agreement"]) {
+    if (!hasOprec26 && recruitment.role_id === "admin" && !formData["kas_agreement"]) {
       setErrorMsg('Anda wajib menyetujui pernyataan: "Saya bersedia membayar uang kas sesuai ketentuan."');
       return;
     }
@@ -389,9 +432,10 @@ export default function DynamicRecruitmentForm({
     setErrorMsg("");
 
     const visibleKeys = new Set(visibleQuestions.map((q) => q.field_key));
-    const filteredAnswers: Record<string, any> = {
-      kas_agreement: Boolean(formData["kas_agreement"]),
-    };
+    const filteredAnswers: Record<string, any> = {};
+    if (!hasOprec26) {
+      filteredAnswers.kas_agreement = Boolean(formData["kas_agreement"]);
+    }
     for (const [k, v] of Object.entries(formData)) {
       if (visibleKeys.has(k)) {
         filteredAnswers[k] = v;
@@ -411,7 +455,7 @@ export default function DynamicRecruitmentForm({
 
       const json = await res.json();
       if (!res.ok || !json.success) {
-        throw new Error(json.message || "Gagal mengirimkan formulir. Data Anda tetap tersimpan.");
+        throw new Error(json.message || "Gagal mengirimkan formulir. Isianmu tetap tersimpan.");
       }
 
       const regNo =
@@ -426,8 +470,7 @@ export default function DynamicRecruitmentForm({
       } catch {}
       if (onSuccess) onSuccess(json.submission_id);
     } catch (err: any) {
-      // On error: keep formData and localStorage draft intact
-      setErrorMsg(err.message || "Terjadi kesalahan koneksi. Data isian Anda tidak dihapus.");
+      setErrorMsg(err.message || "Terjadi kesalahan koneksi. Data isianmu tidak dihapus.");
     } finally {
       setSubmitting(false);
     }
@@ -441,10 +484,17 @@ export default function DynamicRecruitmentForm({
     for (const q of visibleQuestions) {
       const val = formData[q.field_key];
       if (val !== undefined && val !== null && val !== "") {
-        lines.push(`${q.label}: ${Array.isArray(val) ? val.join(", ") : String(val)}`);
+        const display =
+          typeof val === "boolean"
+            ? val
+              ? "Ya"
+              : "Tidak"
+            : Array.isArray(val)
+            ? val.join(", ")
+            : String(val);
+        lines.push(`${q.label}: ${display}`);
       }
     }
-    lines.push("Persetujuan Kas: Bersedia membayar uang kas sesuai ketentuan.");
     return lines.join("\n");
   };
 
@@ -457,10 +507,16 @@ export default function DynamicRecruitmentForm({
   };
 
   if (submitted) {
+    const panggilan =
+      formData["oprec26_nama_panggilan"] ||
+      formData["oprec26_nama_lengkap"] ||
+      "Kak";
+    const divisiText = selectedDivision || recruitment.title;
+
     return (
       <div className={styles.successBox}>
         <i className={`bx bx-check-circle ${styles.successIcon}`} />
-        <h3 className={styles.successTitle}>Pendaftaran Berhasil Dikirim!</h3>
+        <h3 className={styles.successTitle}>Makasih, {panggilan}!</h3>
         {registrationNumber && (
           <div
             style={{
@@ -473,7 +529,7 @@ export default function DynamicRecruitmentForm({
             }}
           >
             <div style={{ fontSize: "0.75rem", color: "var(--fg-muted, #cfc6bc)", textTransform: "uppercase" }}>
-              Nomor Pendaftaran Anda
+              Nomormu
             </div>
             <div style={{ fontSize: "1.35rem", fontWeight: 900, color: "var(--cv-orange, #ff6b1a)", letterSpacing: "0.05em" }}>
               {registrationNumber}
@@ -481,9 +537,10 @@ export default function DynamicRecruitmentForm({
           </div>
         )}
         <p className={styles.successDesc}>
-          Terima kasih telah mendaftar pada <strong>{recruitment.title}</strong>.
+          Pendaftaran untuk <strong>{divisiText}</strong> selesai. Nomormu:{" "}
+          <strong>{registrationNumber || `#${submissionId}`}</strong>
           <br />
-          Data formulir Anda telah tersimpan dengan aman dan akan diperiksa oleh tim Cavallery. Catat nomor pendaftaran di atas dan pantau pesan masuk LINE Anda.
+          Tahap berikutnya adalah seleksi administrasi. Catat nomor pendaftaranmu dan pantau chat LINE dari tim Cavallery.
         </p>
         <div style={{ marginTop: "1.5rem", display: "flex", justifyContent: "center", gap: 12, flexWrap: "wrap" }}>
           <button
@@ -622,118 +679,184 @@ export default function DynamicRecruitmentForm({
       {/* REVIEW STEP */}
       {activeStep.isReview ? (
         <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
-          <div
-            style={{
-              padding: "16px",
-              borderRadius: "14px",
-              background: "var(--surface, rgba(24, 20, 18, 0.6))",
-              border: "1px solid var(--border, rgba(245, 239, 230, 0.14))",
-              display: "flex",
-              flexDirection: "column",
-              gap: "12px",
-              maxHeight: "340px",
-              overflowY: "auto",
-            }}
-          >
-            {visibleQuestions
-              .filter((q) => q.field_key !== "kas_agreement")
-              .map((q) => {
-                const v = formData[q.field_key];
-                const display =
-                  v === undefined || v === null || v === ""
-                    ? "-"
-                    : Array.isArray(v)
-                    ? v.join(", ")
-                    : String(v);
-                return (
-                  <div
-                    key={q.id}
+          {steps
+            .filter((s) => !s.isReview)
+            .map((sectionStep, sIdx) => (
+              <div
+                key={sectionStep.id}
+                style={{
+                  padding: "14px 16px",
+                  borderRadius: "14px",
+                  background: "var(--surface, rgba(24, 20, 18, 0.6))",
+                  border: "1px solid var(--border, rgba(245, 239, 230, 0.14))",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "10px",
+                }}
+              >
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    gap: "10px",
+                    paddingBottom: "8px",
+                    borderBottom: "1px solid rgba(255,255,255,0.08)",
+                  }}
+                >
+                  <strong style={{ color: "var(--cv-orange, #ff6b1a)", fontSize: "0.88rem" }}>
+                    {sectionStep.title}
+                  </strong>
+                  <button
+                    type="button"
+                    onClick={() => handleJumpToStep(sIdx)}
                     style={{
-                      borderBottom: "1px solid rgba(255,255,255,0.06)",
-                      paddingBottom: "8px",
+                      padding: "4px 12px",
+                      borderRadius: "8px",
+                      border: "1px solid rgba(255, 107, 26, 0.45)",
+                      background: "rgba(255, 107, 26, 0.12)",
+                      color: "var(--cv-orange, #ff6b1a)",
+                      fontSize: "0.76rem",
+                      fontWeight: 700,
+                      cursor: "pointer",
                     }}
                   >
-                    <div style={{ fontSize: "0.78rem", color: "var(--fg-muted, #a3978c)", fontWeight: 700 }}>
-                      {q.label}
-                    </div>
-                    <div style={{ fontSize: "0.9rem", color: "var(--fg, #f5efe6)", marginTop: "3px", whiteSpace: "pre-wrap" }}>
-                      {display}
-                    </div>
-                  </div>
-                );
-              })}
-          </div>
+                    Ubah
+                  </button>
+                </div>
 
-          {/* Persetujuan Uang Kas */}
-          <label
-            style={{
-              display: "flex",
-              alignItems: "flex-start",
-              gap: "12px",
-              padding: "14px 16px",
-              borderRadius: "12px",
-              background: Boolean(formData["kas_agreement"])
-                ? "rgba(255, 107, 26, 0.12)"
-                : "var(--surface, rgba(24, 20, 18, 0.6))",
-              border: Boolean(formData["kas_agreement"])
-                ? "1.5px solid var(--cv-orange, #ff6b1a)"
-                : "1.5px solid var(--border, rgba(245, 239, 230, 0.18))",
-              cursor: "pointer",
-            }}
-          >
-            <input
-              type="checkbox"
-              checked={Boolean(formData["kas_agreement"])}
-              onChange={(e) => handleFieldChange("kas_agreement", e.target.checked)}
+                {sectionStep.questions.map((q) => {
+                  const v = formData[q.field_key];
+                  const display =
+                    v === undefined || v === null || v === ""
+                      ? "-"
+                      : typeof v === "boolean"
+                      ? v
+                        ? "Ya, bersedia"
+                        : "Belum dicentang"
+                      : Array.isArray(v)
+                      ? v.join(", ")
+                      : String(v);
+                  return (
+                    <div
+                      key={q.id}
+                      style={{
+                        borderBottom: "1px solid rgba(255,255,255,0.05)",
+                        paddingBottom: "7px",
+                      }}
+                    >
+                      <div style={{ fontSize: "0.76rem", color: "var(--fg-muted, #a3978c)", fontWeight: 700 }}>
+                        {q.label}
+                      </div>
+                      <div style={{ fontSize: "0.88rem", color: "var(--fg, #f5efe6)", marginTop: "2px", whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
+                        {display}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ))}
+
+          {!hasOprec26 && recruitment.role_id === "admin" && (
+            <label
               style={{
-                width: "20px",
-                height: "20px",
-                accentColor: "var(--cv-orange, #ff6b1a)",
-                marginTop: "2px",
-                flexShrink: 0,
+                display: "flex",
+                alignItems: "flex-start",
+                gap: "12px",
+                padding: "14px 16px",
+                borderRadius: "12px",
+                background: Boolean(formData["kas_agreement"])
+                  ? "rgba(255, 107, 26, 0.12)"
+                  : "var(--surface, rgba(24, 20, 18, 0.6))",
+                border: Boolean(formData["kas_agreement"])
+                  ? "1.5px solid var(--cv-orange, #ff6b1a)"
+                  : "1.5px solid var(--border, rgba(245, 239, 230, 0.18))",
+                cursor: "pointer",
               }}
-            />
-            <span style={{ fontSize: "0.9rem", color: "var(--fg, #f5efe6)", lineHeight: 1.5, fontWeight: 600 }}>
-              Saya bersedia membayar uang kas sesuai ketentuan. <span style={{ color: "#ef4444" }}>*</span>
-            </span>
-          </label>
+            >
+              <input
+                type="checkbox"
+                checked={Boolean(formData["kas_agreement"])}
+                onChange={(e) => handleFieldChange("kas_agreement", e.target.checked)}
+                style={{
+                  width: "20px",
+                  height: "20px",
+                  accentColor: "var(--cv-orange, #ff6b1a)",
+                  marginTop: "2px",
+                  flexShrink: 0,
+                }}
+              />
+              <span style={{ fontSize: "0.9rem", color: "var(--fg, #f5efe6)", lineHeight: 1.5, fontWeight: 600 }}>
+                Saya bersedia membayar uang kas sesuai ketentuan. <span style={{ color: "#ef4444" }}>*</span>
+              </span>
+            </label>
+          )}
         </div>
       ) : (
         activeStep.questions.map((q) => {
           const val = formData[q.field_key] ?? "";
-          const isRequired =
-            Boolean(q.is_required) ||
-            (Boolean(activeDivisionPrefix) && q.field_key.startsWith(activeDivisionPrefix));
+          const isRequired = isQuestionRequired(q);
+          const fErr = fieldErrors[q.field_key];
+          const charLen = typeof val === "string" ? val.trim().length : 0;
+          const minChars = q.validation?.min;
 
           return (
-            <div key={q.id} className={styles.field}>
+            <div
+              key={q.id}
+              ref={(el) => {
+                fieldRefs.current[q.field_key] = el;
+              }}
+              className={styles.field}
+            >
               <label>
                 {q.label} {isRequired && <span title="Wajib Diisi">*</span>}
               </label>
               {q.help_text && <p className={styles.fieldSubtext}>{q.help_text}</p>}
 
               {q.type === "textarea" ? (
-                <textarea
-                  rows={4}
-                  placeholder={q.placeholder || ""}
-                  value={val}
-                  onChange={(e) => handleFieldChange(q.field_key, e.target.value)}
-                  required={isRequired}
-                />
+                <>
+                  <textarea
+                    rows={4}
+                    placeholder={q.placeholder || ""}
+                    value={val}
+                    onChange={(e) => handleFieldChange(q.field_key, e.target.value)}
+                    required={isRequired}
+                    style={fErr ? { borderColor: "#ef4444" } : undefined}
+                  />
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "flex-end",
+                      fontSize: "0.74rem",
+                      marginTop: "4px",
+                      color:
+                        minChars && charLen < minChars
+                          ? "#f59e0b"
+                          : minChars && charLen >= minChars
+                          ? "#10b981"
+                          : "var(--fg-muted, #a3978c)",
+                    }}
+                  >
+                    {minChars ? `${charLen}/${minChars} karakter` : `${charLen} karakter`}
+                  </div>
+                </>
               ) : q.type === "select" ? (
                 <select
                   value={val}
                   onChange={(e) => handleFieldChange(q.field_key, e.target.value)}
                   required={isRequired}
+                  style={fErr ? { borderColor: "#ef4444" } : undefined}
                 >
-                  <option value="">-- Pilih {q.label} --</option>
-                  {q.options
-                    ?.filter((opt) => !opt.toLowerCase().includes("teknologi"))
-                    .map((opt, idx) => (
-                      <option key={idx} value={opt}>
-                        {opt}
-                      </option>
-                    ))}
+                  <option value="">
+                    {q.field_key === "oprec26_divisi_cadangan"
+                      ? "-- Tidak ada / Opsional --"
+                      : `-- Pilih ${q.label} --`}
+                  </option>
+                  {q.options?.map((opt, idx) => (
+                    <option key={idx} value={opt}>
+                      {opt}
+                    </option>
+                  ))}
                 </select>
               ) : q.type === "radio" ? (
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "10px", marginTop: "6px" }}>
@@ -783,7 +906,9 @@ export default function DynamicRecruitmentForm({
                       background: Boolean(val)
                         ? "rgba(255, 107, 26, 0.12)"
                         : "var(--surface, rgba(24, 20, 18, 0.6))",
-                      border: Boolean(val)
+                      border: fErr
+                        ? "1.5px solid #ef4444"
+                        : Boolean(val)
                         ? "1.5px solid var(--cv-orange, #ff6b1a)"
                         : "1.5px solid var(--border, rgba(245, 239, 230, 0.15))",
                       cursor: "pointer",
@@ -799,6 +924,7 @@ export default function DynamicRecruitmentForm({
                         height: "20px",
                         accentColor: "var(--cv-orange, #ff6b1a)",
                         marginTop: "2px",
+                        flexShrink: 0,
                       }}
                     />
                     <span style={{ fontSize: "0.92rem", color: "var(--fg, #f5efe6)", lineHeight: 1.5 }}>
@@ -809,7 +935,10 @@ export default function DynamicRecruitmentForm({
                   <div
                     style={{
                       display: "grid",
-                      gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))",
+                      gridTemplateColumns:
+                        q.field_key === "oprec26_persetujuan"
+                          ? "1fr"
+                          : "repeat(auto-fill, minmax(180px, 1fr))",
                       gap: "10px",
                       marginTop: "6px",
                     }}
@@ -822,14 +951,16 @@ export default function DynamicRecruitmentForm({
                           key={idx}
                           style={{
                             display: "flex",
-                            alignItems: "center",
+                            alignItems: "flex-start",
                             gap: "10px",
                             padding: "10px 14px",
                             borderRadius: "12px",
                             background: isChecked
                               ? "rgba(255, 107, 26, 0.12)"
                               : "var(--surface, rgba(24, 20, 18, 0.6))",
-                            border: isChecked
+                            border: fErr && !isChecked
+                              ? "1.5px solid #ef4444"
+                              : isChecked
                               ? "1.5px solid var(--cv-orange, #ff6b1a)"
                               : "1.5px solid var(--border, rgba(245, 239, 230, 0.15))",
                             cursor: "pointer",
@@ -843,36 +974,18 @@ export default function DynamicRecruitmentForm({
                               width: "18px",
                               height: "18px",
                               accentColor: "var(--cv-orange, #ff6b1a)",
+                              marginTop: "2px",
+                              flexShrink: 0,
                             }}
                           />
-                          <span style={{ fontSize: "0.88rem", color: "var(--fg, #f5efe6)" }}>{opt}</span>
+                          <span style={{ fontSize: "0.88rem", color: "var(--fg, #f5efe6)", lineHeight: 1.45 }}>
+                            {opt}
+                          </span>
                         </label>
                       );
                     })}
                   </div>
                 )
-              ) : q.type === "file" ? (
-                <div>
-                  <input
-                    type="file"
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      if (f) handleFileUpload(q.field_key, f, q.validation);
-                    }}
-                    disabled={uploadingField === q.field_key}
-                    accept={q.validation?.fileTypes?.join(",") || undefined}
-                  />
-                  {uploadingField === q.field_key && (
-                    <p style={{ fontSize: "0.8rem", color: "var(--cv-orange, #ff6b1a)", marginTop: "4px" }}>
-                      <i className="bx bx-loader-alt bx-spin" /> Sedang mengunggah file...
-                    </p>
-                  )}
-                  {val && typeof val === "string" && (
-                    <p style={{ fontSize: "0.8rem", color: "#10b981", marginTop: "4px" }}>
-                      <i className="bx bx-check-circle" /> File terpasang: {val}
-                    </p>
-                  )}
-                </div>
               ) : q.type === "social_handle" ? (
                 <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
                   <span
@@ -890,18 +1003,36 @@ export default function DynamicRecruitmentForm({
                     placeholder={q.placeholder || "username"}
                     value={typeof val === "string" ? val.replace(/^@/, "") : ""}
                     onChange={(e) => handleFieldChange(q.field_key, `@${e.target.value.replace(/^@/, "")}`)}
-                    style={{ paddingLeft: "34px", width: "100%" }}
+                    style={{ paddingLeft: "34px", width: "100%", ...(fErr ? { borderColor: "#ef4444" } : {}) }}
                     required={isRequired}
                   />
                 </div>
               ) : (
                 <input
-                  type={q.type === "phone" ? "tel" : q.type}
-                  placeholder={q.placeholder || ""}
+                  type={q.type === "phone" ? "tel" : q.type === "file" ? "url" : q.type}
+                  placeholder={q.type === "file" ? "https://drive.google.com/..." : q.placeholder || ""}
                   value={val}
                   onChange={(e) => handleFieldChange(q.field_key, e.target.value)}
                   required={isRequired}
+                  style={fErr ? { borderColor: "#ef4444" } : undefined}
                 />
+              )}
+
+              {fErr && (
+                <div
+                  style={{
+                    marginTop: "6px",
+                    fontSize: "0.8rem",
+                    color: "#f87171",
+                    fontWeight: 600,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "5px",
+                  }}
+                >
+                  <i className="bx bx-error-circle" />
+                  <span>{fErr}</span>
+                </div>
               )}
             </div>
           );
@@ -976,7 +1107,7 @@ export default function DynamicRecruitmentForm({
           <button
             type="submit"
             className={styles.submitBtn}
-            disabled={submitting || Boolean(uploadingField)}
+            disabled={submitting}
             style={{ width: "auto", minWidth: "190px" }}
           >
             {submitting ? (

@@ -4,6 +4,7 @@ export interface JoinDivisionItem {
   summary: string;
   subDivisions: string[];
   tasks: string;
+  whatWeLookFor?: string;
 }
 
 export interface JoinSelectionStep {
@@ -28,6 +29,7 @@ export interface JoinFaqGroup {
 }
 
 export interface JoinPageMasterData {
+  adminTitle?: string;
   kasNominalNote?: string;
   requirements: string[];
   adminRequirements?: string[];
@@ -39,20 +41,21 @@ export interface JoinPageMasterData {
 }
 
 export const DEFAULT_JOIN_PAGE_MASTER_DATA: JoinPageMasterData = {
+  adminTitle: "Join Admin Pengurus Cavallery 2027",
   kasNominalNote: "Rp 30.000 (deposit 2 bulan)",
   requirements: [
-    "Memiliki akun LINE yang aktif, karena grup koordinasi utama Cavallery saat ini berada di platform tersebut.",
-    "Memiliki akun Discord yang digunakan untuk sesi wawancara singkat serta forum diskusi komunitas.",
-    "Bersedia memberikan nomor WhatsApp apabila dinyatakan diterima setelah tahap wawancara untuk bergabung ke grup pengurus.",
-    "Terbuka untuk seluruh kalangan usia.",
-    "Khusus divisi Koordinasi Lapangan dan Dokumenter Event: berdomisili di wilayah Jabodetabek.",
+    "Punya akun LINE aktif. Dipakai untuk menghubungimu soal hasil seleksi, dan grup member Cavallery ada di sana.",
+    "Punya Discord. Dipakai untuk interview singkat, dan di sana juga tempat komunitas kita ngobrol bareng.",
+    "Bersedia memberikan nomor WhatsApp kalau diterima setelah interview, untuk masuk Komunitas WhatsApp pengurus.",
+    "Terbuka untuk semua umur.",
+    "Khusus Koordinator Lapangan dan Dokumentasi Acara: berdomisili di Jabodetabek.",
   ],
   adminRequirements: [
-    "Memiliki akun LINE yang aktif, karena grup koordinasi utama Cavallery saat ini berada di platform tersebut.",
-    "Memiliki akun Discord yang digunakan untuk sesi wawancara singkat serta forum diskusi komunitas.",
-    "Bersedia memberikan nomor WhatsApp apabila dinyatakan diterima setelah tahap wawancara untuk bergabung ke grup pengurus.",
-    "Terbuka untuk seluruh kalangan usia.",
-    "Khusus divisi Koordinasi Lapangan dan Dokumenter Event: berdomisili di wilayah Jabodetabek.",
+    "Punya akun LINE aktif. Dipakai untuk menghubungimu soal hasil seleksi, dan grup member Cavallery ada di sana.",
+    "Punya Discord. Dipakai untuk interview singkat, dan di sana juga tempat komunitas kita ngobrol bareng.",
+    "Bersedia memberikan nomor WhatsApp kalau diterima setelah interview, untuk masuk Komunitas WhatsApp pengurus.",
+    "Terbuka untuk semua umur.",
+    "Khusus Koordinator Lapangan dan Dokumentasi Acara: berdomisili di Jabodetabek.",
   ],
   memberRequirements: [
     "Merupakan penggemar dan mendukung Erine JKT48 (Catherina Vallencia) sebagai oshi.",
@@ -72,200 +75,232 @@ export const DEFAULT_JOIN_PAGE_MASTER_DATA: JoinPageMasterData = {
     {
       id: "lapangan-event",
       name: "Lapangan & Event",
-      summary: "Kegiatan luring (offline) dan dokumentasi",
-      subDivisions: ["Koordinasi Lapangan", "Dokumenter Event"],
+      summary: "Kegiatan offline dan dokumentasi (Khusus Jabodetabek)",
+      subDivisions: ["Koordinator Lapangan", "Dokumentasi Acara"],
       tasks:
-        "Mengatur jalannya kegiatan luring, gathering, proyek teater maupun acara komunitas, serta mendokumentasikan seluruh rangkaian kegiatan Cavallery (khusus domisili Jabodetabek).",
+        "Mengatur jalannya kegiatan offline, gathering, project teater, dan event komunitas, serta mendokumentasikan seluruh momen kegiatan Cavallery di lapangan. Wajib berdomisili di Jabodetabek.",
+      whatWeLookFor:
+        "Ramah, sigap di lapangan, enak diajak koordinasi, dan bersedia hadir langsung saat kegiatan offline di Jabodetabek. Pengalaman panitia tidak wajib.",
     },
     {
-      id: "media",
-      name: "Media",
-      summary: "Konten dan pengelolaan media sosial",
-      subDivisions: ["Content Planner", "Social Media Handler", "Copywriter"],
+      id: "humas",
+      name: "Humas",
+      summary: "Hubungan luar, anggota, dan mediasi komunitas",
+      subDivisions: ["Humas (termasuk Moderator & Mediasi Anggota)"],
       tasks:
-        "Menyusun perencanaan konten, mengelola jadwal publikasi pada akun media sosial resmi Cavallery, serta menulis takarir (caption) dan materi komunikasi yang informatif.",
+        "Menjaga komunikasi dengan fanbase lain dan pihak eksternal, menyambut anggota baru, serta menjadi moderator dan mediator agar suasana grup komunitas tetap nyaman dan kondusif.",
+      whatWeLookFor:
+        "Komunikatif, sabar, objektif saat menengahi perbedaan pendapat, dan menjaga etika membawa nama Cavallery.",
     },
     {
-      id: "kreatif",
-      name: "Kreatif",
-      summary: "Desain grafis, ilustrasi, dan video",
-      subDivisions: ["Designer Graphic", "Artist 2D", "3D Modeler", "Video Editor"],
+      id: "desain-ilustrasi",
+      name: "Desain & Ilustrasi",
+      summary: "Desainer Grafis (Fanbase/Esports), Ilustrator 2D, 3D Modeler & Animator",
+      subDivisions: [
+        "Desainer Grafis (Fanbase / Esports)",
+        "Ilustrator 2D",
+        "3D Modeler & Animator (Blender, Cinema 4D, Roblox Studio)",
+      ],
       tasks:
-        "Membuat aset visual grafis, ilustrasi 2D/3D, poster proyek, serta menyunting video Reels, TikTok, dan dokumentasi kegiatan fanbase.",
+        "Membuat aset visual grafis untuk kebutuhan fanbase atau tim esports, menggambar ilustrasi/fanart 2D, atau membuat model serta animasi 3D menggunakan Blender, Cinema 4D, maupun Roblox Studio.",
+      whatWeLookFor:
+        "Punya ketertarikan di bidang visual, mau menerima masukan saat revisi, dan konsisten menyelesaikan aset sesuai jadwal. Karya latihan tetap diterima.",
+    },
+    {
+      id: "media-konten",
+      name: "Media & Konten",
+      summary: "Perencanaan konten, admin medsos, copywriting, dan video editing",
+      subDivisions: [
+        "Content Planner",
+        "Admin Media Sosial",
+        "Copywriter",
+        "Video Editor",
+      ],
+      tasks:
+        "Menyusun kalender dan ide konten, mengelola jadwal unggahan akun media sosial resmi Cavallery, menulis caption dan materi komunikasi, serta mengedit video Reels/TikTok dan dokumentasi.",
+      whatWeLookFor:
+        "Peka terhadap tren fanbase, teliti dalam penulisan dan jadwal, serta terbuka belajar alur publikasi tim. Pemula yang rajin ngulik dipersilakan daftar.",
     },
     {
       id: "esports",
-      name: "eSports",
-      summary: "Tim dan kegiatan komunitas gim",
-      subDivisions: ["Admin eSports", "Social Media Handler eSports"],
+      name: "Esports",
+      summary: "Pengelolaan tim, turnamen, dan media sosial esports",
+      subDivisions: ["Admin Esports", "Media Sosial Esports"],
       tasks:
-        "Mengelola divisi gim dan komunitas eSports Cavallery, menyelenggarakan turnamen atau kegiatan bermain bersama, serta mengelola publikasi media sosial khusus eSports.",
+        "Mengelola tim game dan kegiatan mabar/turnamen komunitas esports Cavallery, serta mengelola publikasi dan interaksi di kanal media sosial khusus esports.",
+      whatWeLookFor:
+        "Aktif mengikuti komunitas game, bisa menjaga sportivitas, dan komunikatif saat mengatur jadwal mabar atau turnamen.",
     },
     {
-      id: "komunitas",
-      name: "Komunitas",
-      summary: "Anggota dan hubungan eksternal",
-      subDivisions: ["Humas", "Moderator"],
+      id: "web-it",
+      name: "Web & IT",
+      summary: "Pengembangan situs web dan dukungan teknis digital",
+      subDivisions: ["Web Developer"],
       tasks:
-        "Menjaga komunikasi dengan fanbase lain maupun pihak eksternal, menyambut anggota baru, serta menjaga ketertiban dan kenyamanan grup komunitas.",
+        "Mengembangkan, memelihara, dan meningkatkan fitur situs web resmi Cavallery serta mendukung kebutuhan teknis digital komunitas.",
+      whatWeLookFor:
+        "Terbiasa ngulik web (HTML/CSS/JS/React/Next.js atau backend), mau belajar bersama tim, dan teliti menjaga kestabilan situs.",
     },
     {
       id: "usulan-sendiri",
-      name: "Usulan Sendiri",
-      summary: "Memiliki gagasan peran lain? Ajukan di sini",
-      subDivisions: ["Terbuka untuk gagasan baru"],
+      name: "Usulan sendiri",
+      summary: "Punya ide peran lain? Ajukan di sini",
+      subDivisions: ["Peran usulan sendiri (ditinjau tim)"],
       tasks:
-        "Apabila Anda memiliki keahlian atau gagasan peran khusus yang belum tercantum di atas, silakan uraikan peran yang diinginkan beserta kontribusinya bagi Cavallery.",
+        "Isi nama peran yang kamu usulkan, apa yang mau dikerjakan, dan manfaatnya untuk Cavallery. Tim akan meninjau dan memutuskan apakah peran tersebut dibuka.",
+      whatWeLookFor:
+        "Punya gagasan jelas tentang peran baru, alasan mengapa Cavallery membutuhkannya, dan kesiapan menjalankannya.",
     },
   ],
   selectionSteps: [
     {
       stepNumber: 1,
-      stageLabel: "Tahap 1 · Situs Web",
+      stageLabel: "Tahap 1 · Website",
       platform: "Website",
-      title: "Pendaftaran Daring",
-      description: "Lengkapi formulir pendaftaran dan kirimkan data Anda.",
-      userAction: "Catat nomor pendaftaran Anda sebagai bukti pengajuan.",
+      title: "Daftar online",
+      description: "Isi form dan kirim.",
+      userAction: "Catat nomor pendaftaranmu",
       icon: "bx bx-edit-alt",
     },
     {
       stepNumber: 2,
       stageLabel: "Tahap 2 · Tim Cavallery",
       platform: "Tim Cavallery",
-      title: "Seleksi Administrasi",
-      description: "Tim akan memeriksa kelengkapan data serta jawaban formulir Anda.",
-      userAction: "Menunggu pemberitahuan lebih lanjut melalui LINE.",
+      title: "Seleksi administrasi",
+      description: "Tim memeriksa kelengkapan dan jawaban form.",
+      userAction: "Tunggu kabar lewat LINE",
       icon: "bx bx-search-alt",
     },
     {
       stepNumber: 3,
       stageLabel: "Tahap 3 · Discord",
       platform: "Discord",
-      title: "Wawancara Singkat",
-      description: "Sesi diskusi singkat mengenai divisi yang Anda pilih.",
-      userAction: "Siapkan akun Discord dan luangkan waktu sesuai jadwal.",
+      title: "Interview singkat",
+      description: "Ngobrol soal divisi pilihanmu, santai saja.",
+      userAction: "Siapkan Discord dan waktu luang",
       icon: "bx bx-headphone",
     },
     {
       stepNumber: 4,
       stageLabel: "Tahap 4 · Tim Cavallery",
       platform: "Tim Cavallery",
-      title: "Evaluasi Akhir",
-      description: "Hasil wawancara dibahas bersama tim dengan standar penilaian yang sama.",
-      userAction: "Menunggu hasil evaluasi dari tim seleksi.",
+      title: "Evaluasi akhir",
+      description: "Hasil interview dibahas bersama dengan ukuran yang sama.",
+      userAction: "Tidak ada, tinggal tunggu",
       icon: "bx bx-check-double",
     },
     {
       stepNumber: 5,
       stageLabel: "Tahap 5 · LINE",
       platform: "LINE",
-      title: "Pengumuman Hasil",
-      description: "Kandidat yang dinyatakan diterima akan dihubungi secara pribadi melalui LINE.",
+      title: "Pengumuman",
+      description: "Yang diterima akan kami chat pribadi lewat LINE. Jadwalnya menyusul.",
       userAction:
-        "Pantau pesan masuk LINE Anda. Apabila diterima, tim kami akan meminta nomor WhatsApp Anda melalui chat tersebut.",
+        "Pantau chat LINE. Kalau diterima, di sana kami minta nomor WhatsApp-mu",
       icon: "bx bx-bell",
     },
     {
       stepNumber: 6,
-      stageLabel: "Tahap 6 · Grup Admin WhatsApp",
-      platform: "Grup Admin WhatsApp",
-      title: "Masa Orientasi (Onboarding)",
-      description: "Pengenalan tim, alur kerja, tata tertib, serta pembagian tugas divisi.",
-      userAction: "Bergabung ke grup pengurus dan mulai berkontribusi bersama tim.",
+      stageLabel: "Tahap 6 · Komunitas WhatsApp pengurus",
+      platform: "Komunitas WhatsApp pengurus",
+      title: "Onboarding",
+      description: "Kenalan dengan tim, cara kerja, aturan main, dan tugas divisimu.",
+      userAction:
+        "Masuk komunitas, kenalan di Koordinasi Umum, lalu gabung grup divisimu",
       icon: "bx bx-rocket",
     },
   ],
   faqGroups: [
     {
       id: "sebelum-daftar",
-      categoryTitle: "Sebelum Mendaftar",
+      categoryTitle: "Sebelum Daftar",
       items: [
         {
-          question: "Apakah pendaftar yang belum memiliki pengalaman diperbolehkan mendaftar?",
+          question: "Belum punya pengalaman, boleh daftar?",
           answer:
-            "Diperbolehkan. Kami mengutamakan kemauan belajar, komitmen, dan kemampuan bekerja sama dalam tim. Pendaftar yang baru mulai mempelajari bidang terkait tetap dipersilakan mendaftar dan pengalaman sebelumnya tidak diwajibkan.",
+            "Boleh banget. Yang kami lihat adalah kemauan belajar, komitmen, dan enak diajak kerja bareng. Yang baru mulai ngulik juga diterima daftar, dan pengalaman sebelumnya tidak wajib.",
         },
         {
-          question: "Apakah terdapat batasan usia?",
-          answer: "Tidak ada batasan usia. Pendaftaran terbuka bagi seluruh kalangan.",
+          question: "Ada batas umur?",
+          answer: "Tidak ada, terbuka untuk semua umur.",
         },
         {
-          question: "Apakah pendaftar di luar Jabodetabek dapat mengikuti seleksi?",
+          question: "Saya di luar Jabodetabek, bisa daftar?",
           answer:
-            "Dapat mengikuti seleksi. Pengecualian berlaku untuk divisi Koordinasi Lapangan dan Dokumenter Event yang diwajibkan berdomisili di Jabodetabek karena mayoritas kegiatan luring dilaksanakan di wilayah tersebut.",
+            "Bisa. Pengecualiannya Koordinator Lapangan dan Dokumentasi Acara, yang wajib berdomisili di Jabodetabek karena sebagian besar event ada di sana.",
         },
         {
-          question: "Apa saja hal yang perlu dipersiapkan?",
+          question: "Apa saja yang perlu disiapkan?",
           answer:
-            "Akun LINE yang aktif (grup koordinasi utama), akun Discord (sesi wawancara dan diskusi komunitas), kesediaan membayar uang kas setiap tanggal 25 sesuai ketentuan pengurus, serta kesediaan memberikan nomor WhatsApp apabila diterima. Apabila memiliki portofolio, silakan siapkan tautannya.",
+            "LINE aktif (untuk dihubungi), Discord (interview singkat dan tempat ngobrol komunitas), dan kesediaan memberikan nomor WhatsApp kalau diterima. Kalau punya portofolio, siapkan linknya.",
         },
       ],
     },
     {
       id: "soal-divisi",
-      categoryTitle: "Mengenai Divisi",
+      categoryTitle: "Soal Divisi",
       items: [
         {
-          question: "Apakah pendaftar diperbolehkan memilih dua divisi?",
+          question: "Boleh pilih dua divisi?",
           answer:
-            "Diperbolehkan: satu divisi utama (wajib) dan satu divisi cadangan (opsional). Kedua pilihan tersebut harus berbeda.",
+            "Boleh: satu divisi utama (wajib) dan satu divisi cadangan (opsional). Keduanya harus berbeda.",
         },
         {
-          question: "Apakah posisi Designer Graphic diperuntukkan bagi fanbase atau eSports?",
+          question: "Desainer Grafis itu untuk fanbase atau Esports?",
           answer:
-            "Perannya berada dalam satu kategori dengan dua penempatan. Pada formulir, Anda dapat memilih penempatan di Fanbase atau eSports.",
+            "Perannya satu, penempatannya dua. Di form kamu pilih mau ditempatkan di Fanbase atau Esports.",
         },
         {
-          question: "Bagaimana jika peran yang diinginkan tidak tersedia di daftar?",
+          question: "Peran yang saya mau tidak ada di daftar?",
           answer:
-            "Pilih opsi Usulan Sendiri, kemudian jelaskan peran yang diinginkan, ruang lingkup tugasnya, serta manfaatnya bagi Cavallery. Kami terbuka terhadap gagasan baru.",
+            "Pilih Usulan sendiri, lalu ceritakan peran yang kamu mau, apa yang akan dikerjakan, dan manfaatnya buat Cavallery. Kami terbuka buat idemu.",
         },
         {
-          question: "Apakah portofolio wajib dilampirkan?",
+          question: "Harus kirim portofolio?",
           answer:
-            "Tidak wajib untuk seluruh divisi. Namun apabila memiliki portofolio, silakan cantumkan tautannya (Google Drive, Behance, atau platform sejenis) dan pastikan akses tautan dapat dibuka. Karya latihan juga diperbolehkan.",
+            "Tidak wajib, di semua divisi. Kalau punya, tempel linknya (Drive, Behance, dan sejenisnya) dan pastikan aksesnya bisa dibuka. Karya latihan juga boleh.",
         },
       ],
     },
     {
       id: "mengisi-form",
-      categoryTitle: "Pengisian Formulir",
+      categoryTitle: "Mengisi Form",
       items: [
         {
-          question: "Berapa lama waktu yang dibutuhkan untuk mengisi formulir?",
+          question: "Berapa lama mengisinya?",
           answer:
-            "Sekitar 5 hingga 10 menit, terdiri dari pengisian data diri, pertanyaan umum, pemilihan divisi, serta tinjauan ulang sebelum pengiriman.",
+            "Sekitar 5–10 menit, terdiri dari data diri, pertanyaan umum, pilihan divisi, lalu halaman tinjau sebelum kirim.",
         },
         {
-          question: "Apakah data yang sudah diisi akan hilang jika belum selesai?",
+          question: "Kalau belum selesai, isian hilang?",
           answer:
-            "Tidak. Draf tersimpan secara otomatis pada peramban (browser) yang Anda gunakan selama data peramban tidak dihapus. Apabila menggunakan perangkat bersama, silakan hapus draf setelah selesai.",
+            "Tidak. Draf tersimpan otomatis di browser yang kamu pakai, selama data browser tidak dihapus. Kalau pakai perangkat bersama, tekan Hapus draf setelah selesai.",
         },
       ],
     },
     {
       id: "setelah-daftar",
-      categoryTitle: "Setelah Pendaftaran",
+      categoryTitle: "Setelah Daftar",
       items: [
         {
-          question: "Bagaimana pelaksanaan sesi wawancara?",
+          question: "Interview-nya seperti apa?",
           answer:
-            "Wawancara dilaksanakan secara singkat melalui Discord. Materi mencakup pertanyaan umum, pengetahuan teknis sesuai divisi, serta studi kasus ringan.",
+            "Ngobrol singkat lewat Discord. Ada pertanyaan umum, hal teknis sesuai divisi, dan contoh situasi. Santai saja, ceritakan apa adanya.",
         },
         {
-          question: "Bagaimana cara mengetahui hasil seleksi?",
+          question: "Bagaimana tahu kalau diterima?",
           answer:
-            "Kandidat yang dinyatakan diterima akan dihubungi secara pribadi melalui pesan LINE sesuai jadwal pengumuman.",
+            "Yang diterima akan kami chat pribadi lewat LINE. Jadwal pengumumannya menyusul.",
         },
         {
-          question: "Kapan nomor WhatsApp akan diminta?",
+          question: "Kapan nomor WhatsApp diminta?",
           answer:
-            "Nomor WhatsApp hanya diminta setelah Anda dinyatakan diterima, melalui pesan pribadi di LINE, untuk keperluan penggabungan ke grup pengurus. Formulir pendaftaran tidak meminta nomor WhatsApp.",
+            "Hanya setelah kamu diterima, lewat chat pribadi di LINE, untuk memasukkanmu ke Komunitas WhatsApp pengurus. Form ini tidak meminta nomormu.",
         },
         {
-          question: "Untuk keperluan apa data pendaftaran digunakan?",
+          question: "Datanya dipakai buat apa?",
           answer:
-            "Seluruh data hanya digunakan untuk keperluan proses seleksi dan administrasi internal tim Cavallery.",
+            "Hanya untuk proses seleksi dan administrasi internal tim Cavallery. Akses data pendaftar dibatasi hanya untuk pewawancara dan pengurus inti.",
         },
       ],
     },

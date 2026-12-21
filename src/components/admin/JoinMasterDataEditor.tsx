@@ -211,6 +211,16 @@ export default function JoinMasterDataEditor({
         >
           <div style={{ paddingBottom: 12, borderBottom: "1px solid rgba(255,255,255,0.08)" }}>
             <label style={{ display: "block", fontSize: "0.78rem", fontWeight: 700, color: "#ff6b1a", marginBottom: 6 }}>
+              Judul Rekrutmen Admin (tampil di kartu Admin /join)
+            </label>
+            <input
+              type="text"
+              placeholder="Contoh: Join Admin Pengurus Cavallery 2027"
+              value={data.adminTitle || ""}
+              style={{ ...inputStyle, marginBottom: 12 }}
+              onChange={(e) => setData({ ...data, adminTitle: e.target.value })}
+            />
+            <label style={{ display: "block", fontSize: "0.78rem", fontWeight: 700, color: "#ff6b1a", marginBottom: 6 }}>
               Nominal Kas Minimum (Opsional — tampil pada syarat nomor 4 jika diisi)
             </label>
             <input
@@ -392,6 +402,18 @@ export default function JoinMasterDataEditor({
                   setData({ ...data, divisions: next });
                 }}
               />
+
+              <textarea
+                rows={2}
+                placeholder="Yang kami lihat (ramah pemula)..."
+                value={div.whatWeLookFor || ""}
+                style={inputStyle}
+                onChange={(e) => {
+                  const next = [...data.divisions];
+                  next[idx] = { ...div, whatWeLookFor: e.target.value };
+                  setData({ ...data, divisions: next });
+                }}
+              />
             </div>
           ))}
           <button
@@ -407,6 +429,7 @@ export default function JoinMasterDataEditor({
                     summary: "Deskripsi singkat",
                     subDivisions: ["Sub-divisi 1"],
                     tasks: "",
+                    whatWeLookFor: "",
                   },
                 ],
               })

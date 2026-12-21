@@ -269,10 +269,14 @@ export default function JoinPage() {
                     </div>
                   </div>
 
-                  <h3 className={styles.roleTitle}>{rec.title}</h3>
+                  <h3 className={styles.roleTitle}>
+                    {roleKey === "admin" && masterData.adminTitle?.trim()
+                      ? masterData.adminTitle
+                      : rec.title}
+                  </h3>
                   <p className={styles.roleDesc}>
                     {roleKey === "admin"
-                      ? "Pendaftaran resmi pengurus/admin Cavallery: lapangan & event, media, kreatif, eSports, komunitas, atau usulan Anda sendiri."
+                      ? "Pendaftaran resmi pengurus/admin Cavallery: lapangan & event, humas, desain, media & konten, esports, web & IT, atau usulanmu sendiri."
                       : rec.description || "Pendaftaran resmi komunitas Cavallery."}
                   </p>
 
@@ -532,6 +536,14 @@ export default function JoinPage() {
                                 ))}
                               </div>
                               {div.tasks && <div>{div.tasks}</div>}
+                              {div.whatWeLookFor && (
+                                <div className={styles.userActionBox} style={{ marginTop: "10px" }}>
+                                  <strong style={{ color: "var(--cv-orange, #ff6b1a)" }}>
+                                    Yang kami lihat:
+                                  </strong>{" "}
+                                  {div.whatWeLookFor}
+                                </div>
+                              )}
                               {adminOpen && (
                                 <button
                                   type="button"
@@ -651,7 +663,7 @@ export default function JoinPage() {
                                 <div>{st.description}</div>
                                 <div className={styles.userActionBox}>
                                   <strong style={{ color: "var(--cv-orange, #ff6b1a)" }}>
-                                    Tindakan Anda:
+                                    Kamu:
                                   </strong>{" "}
                                   {st.userAction}
                                 </div>
@@ -846,7 +858,10 @@ export default function JoinPage() {
               </div>
               <div>
                 <h2 className={styles.modalTitle}>
-                  Formulir {activeRecruitment.title}
+                  Formulir{" "}
+                  {activeRecruitment.role_id === "admin" && masterData.adminTitle?.trim()
+                    ? masterData.adminTitle
+                    : activeRecruitment.title}
                 </h2>
                 <p className={styles.modalSub}>
                   Lengkapi data formulir di bawah ini dengan jujur dan benar.

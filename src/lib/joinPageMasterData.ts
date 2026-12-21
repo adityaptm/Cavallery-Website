@@ -66,20 +66,31 @@ export async function getJoinPageMasterData(): Promise<JoinPageMasterData> {
         !Array.isArray(parsed.memberRequirements) ||
         !Array.isArray(parsed.volunteerRequirements);
 
-      // Automatically migrate legacy emoji / casual / Teknologi / unconfigured kas nominal / missing categorized reqs
+      const isOldDivisionsSchema =
+        Array.isArray(parsed.divisions) &&
+        (!parsed.divisions.some((d: any) => d?.id === "web-it") ||
+          !parsed.divisions.some((d: any) => d?.id === "desain-ilustrasi") ||
+          !parsed.divisions.some((d: any) => d?.id === "humas"));
+
+      // Automatically migrate legacy emoji / casual / old division schema / missing categorized reqs
       if (
         hasOldEmojis ||
         hasOldCasualCopy ||
         hasOldTeknologi ||
         missingKasReq ||
         missingKasNominal ||
-        missingCategorizedReqs
+        missingCategorizedReqs ||
+        isOldDivisionsSchema
       ) {
         await saveJoinPageMasterData(DEFAULT_JOIN_PAGE_MASTER_DATA, "system-migrate");
         return DEFAULT_JOIN_PAGE_MASTER_DATA;
       }
 
       return {
+        adminTitle:
+          typeof parsed.adminTitle === "string" && parsed.adminTitle.trim()
+            ? parsed.adminTitle
+            : DEFAULT_JOIN_PAGE_MASTER_DATA.adminTitle,
         kasNominalNote:
           typeof parsed.kasNominalNote === "string"
             ? parsed.kasNominalNote
