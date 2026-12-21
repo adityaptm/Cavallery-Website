@@ -895,6 +895,7 @@ export default function JoinPage() {
                 recruitment={activeRecruitment}
                 questions={activeQuestions}
                 initialDivision={initialDivisionForForm}
+                disabledRoles={masterData.disabledRoles || []}
                 onCancel={handleCloseModal}
               />
             )}

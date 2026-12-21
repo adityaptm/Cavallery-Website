@@ -31,6 +31,7 @@ export interface JoinFaqGroup {
 export interface JoinPageMasterData {
   adminTitle?: string;
   kasNominalNote?: string;
+  disabledRoles?: string[];
   requirements: string[];
   adminRequirements?: string[];
   memberRequirements?: string[];
@@ -43,6 +44,7 @@ export interface JoinPageMasterData {
 export const DEFAULT_JOIN_PAGE_MASTER_DATA: JoinPageMasterData = {
   adminTitle: "Join Admin Pengurus Cavallery 2027",
   kasNominalNote: "Rp 30.000 (deposit 2 bulan)",
+  disabledRoles: [],
   requirements: [
     "Punya akun LINE aktif. Dipakai untuk menghubungimu soal hasil seleksi, dan grup member Cavallery ada di sana.",
     "Punya Discord. Dipakai untuk interview singkat, dan di sana juga tempat komunitas kita ngobrol bareng.",

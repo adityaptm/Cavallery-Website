@@ -7,6 +7,7 @@ import {
   OPREC_AGREEMENT_OPTIONS,
   FIELD_ROLE_NAMES,
 } from "@/lib/oprecAdminQuestions";
+import { getJoinPageMasterData } from "@/lib/joinPageMasterData";
 
 export type QuestionType =
   | "text"
@@ -793,6 +794,18 @@ export async function submitApplication(params: {
     if (backupDiv && backupDiv === mainDiv) {
       return { success: false, message: "Pilih yang beda dari divisi utama." };
     }
+
+    // Tolak divisi yang sedang dinonaktifkan admin di Master Data /join
+    try {
+      const masterData = await getJoinPageMasterData();
+      const disabledRoles = Array.isArray(masterData?.disabledRoles) ? masterData.disabledRoles : [];
+      if (disabledRoles.includes(mainDiv)) {
+        return { success: false, message: `Divisi "${mainDiv}" sedang ditutup.` };
+      }
+      if (backupDiv && disabledRoles.includes(backupDiv)) {
+        return { success: false, message: `Divisi cadangan "${backupDiv}" sedang ditutup.` };
+      }
+    } catch {}
 
     if (isDesgraf && !String(answers["oprec26_penempatan_desgraf"] || "").trim()) {
       return { success: false, message: 'Penempatan Desainer Grafis wajib dipilih.' };

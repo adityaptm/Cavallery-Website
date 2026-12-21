@@ -9,6 +9,7 @@ interface DynamicRecruitmentFormProps {
   recruitment: Recruitment;
   questions: RecruitmentQuestion[];
   initialDivision?: string;
+  disabledRoles?: string[];
   onSuccess?: (submissionId: number) => void;
   onCancel?: () => void;
 }
@@ -36,6 +37,7 @@ export default function DynamicRecruitmentForm({
   recruitment,
   questions,
   initialDivision = "",
+  disabledRoles = [],
   onSuccess,
   onCancel,
 }: DynamicRecruitmentFormProps) {
@@ -49,6 +51,7 @@ export default function DynamicRecruitmentForm({
   const [submissionId, setSubmissionId] = useState<number | null>(null);
   const [registrationNumber, setRegistrationNumber] = useState<string>("");
   const [copiedSummary, setCopiedSummary] = useState(false);
+  const [confirmReady, setConfirmReady] = useState(false);
   const [currentStep, setCurrentStep] = useState(0);
   const formTopRef = useRef<HTMLFormElement>(null);
   const fieldRefs = useRef<Record<string, HTMLDivElement | null>>({});
@@ -423,6 +426,11 @@ export default function DynamicRecruitmentForm({
 
     if (!validateQuestions(visibleQuestions)) return;
 
+    if (!confirmReady) {
+      setErrorMsg("Centang konfirmasi bahwa kamu sudah yakin dengan data yang diisi sebelum mengirim.");
+      return;
+    }
+
     if (!hasOprec26 && recruitment.role_id === "admin" && !formData["kas_agreement"]) {
       setErrorMsg('Anda wajib menyetujui pernyataan: "Saya bersedia membayar uang kas sesuai ketentuan."');
       return;
@@ -791,6 +799,44 @@ export default function DynamicRecruitmentForm({
               </span>
             </label>
           )}
+
+          {/* Konfirmasi Akhir Sebelum Kirim */}
+          <label
+            style={{
+              display: "flex",
+              alignItems: "flex-start",
+              gap: "12px",
+              padding: "14px 16px",
+              borderRadius: "12px",
+              background: confirmReady
+                ? "rgba(16, 185, 129, 0.12)"
+                : "var(--surface, rgba(24, 20, 18, 0.6))",
+              border: confirmReady
+                ? "1.5px solid #10b981"
+                : "1.5px solid var(--border, rgba(245, 239, 230, 0.18))",
+              cursor: "pointer",
+            }}
+          >
+            <input
+              type="checkbox"
+              checked={confirmReady}
+              onChange={(e) => {
+                setConfirmReady(e.target.checked);
+                if (e.target.checked && errorMsg) setErrorMsg("");
+              }}
+              style={{
+                width: "20px",
+                height: "20px",
+                accentColor: "#10b981",
+                marginTop: "2px",
+                flexShrink: 0,
+              }}
+            />
+            <span style={{ fontSize: "0.88rem", color: "var(--fg, #f5efe6)", lineHeight: 1.5, fontWeight: 600 }}>
+              Saya sudah meninjau semua data di atas dan yakin isiannya sudah benar untuk dikirim.{" "}
+              <span style={{ color: "#ef4444" }}>*</span>
+            </span>
+          </label>
         </div>
       ) : (
         activeStep.questions.map((q) => {
@@ -852,11 +898,21 @@ export default function DynamicRecruitmentForm({
                       ? "-- Tidak ada / Opsional --"
                       : `-- Pilih ${q.label} --`}
                   </option>
-                  {q.options?.map((opt, idx) => (
-                    <option key={idx} value={opt}>
-                      {opt}
-                    </option>
-                  ))}
+                  {q.options
+                    ?.filter((opt) => {
+                      if (
+                        q.field_key === "oprec26_divisi" ||
+                        q.field_key === "oprec26_divisi_cadangan"
+                      ) {
+                        return !disabledRoles.includes(opt);
+                      }
+                      return true;
+                    })
+                    .map((opt, idx) => (
+                      <option key={idx} value={opt}>
+                        {opt}
+                      </option>
+                    ))}
                 </select>
               ) : q.type === "radio" ? (
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "10px", marginTop: "6px" }}>
@@ -1107,8 +1163,13 @@ export default function DynamicRecruitmentForm({
           <button
             type="submit"
             className={styles.submitBtn}
-            disabled={submitting}
-            style={{ width: "auto", minWidth: "190px" }}
+            disabled={submitting || !confirmReady}
+            style={{
+              width: "auto",
+              minWidth: "190px",
+              opacity: !confirmReady && !submitting ? 0.55 : 1,
+              cursor: !confirmReady && !submitting ? "not-allowed" : "pointer",
+            }}
           >
             {submitting ? (
               <>

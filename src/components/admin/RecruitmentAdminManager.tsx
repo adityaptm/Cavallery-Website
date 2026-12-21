@@ -90,6 +90,14 @@ export default function RecruitmentAdminManager() {
   const [loadingSubmissions, setLoadingSubmissions] = useState(false);
   const [selectedSubmission, setSelectedSubmission] = useState<any | null>(null);
   const [statusUpdateNotes, setStatusUpdateNotes] = useState("");
+  const [subEditForm, setSubEditForm] = useState({
+    full_name: "",
+    nickname: "",
+    city: "",
+    whatsapp: "",
+    line_id: "",
+    division: "",
+  });
 
   const showToast = (msg: string, type: "success" | "error" = "success") => {
     setToast({ msg, type });
@@ -489,6 +497,14 @@ export default function RecruitmentAdminManager() {
         if (json.success && json.data) {
           setSelectedSubmission(json.data);
           setStatusUpdateNotes(json.data.notes || "");
+          setSubEditForm({
+            full_name: json.data.full_name || "",
+            nickname: json.data.nickname || "",
+            city: json.data.city || "",
+            whatsapp: json.data.whatsapp || "",
+            line_id: json.data.line_id || "",
+            division: json.data.division || "",
+          });
         }
       }
     } catch {
@@ -504,18 +520,32 @@ export default function RecruitmentAdminManager() {
       const res = await fetch(`/api/admin/recruitments/submissions/${subId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: newStatus, notes: statusUpdateNotes }),
+        body: JSON.stringify({
+          status: newStatus,
+          notes: statusUpdateNotes,
+          full_name: subEditForm.full_name,
+          nickname: subEditForm.nickname,
+          city: subEditForm.city,
+          whatsapp: subEditForm.whatsapp,
+          line_id: subEditForm.line_id,
+          division: subEditForm.division,
+        }),
       });
       const json = await res.json();
       if (!res.ok || !json.success) throw new Error(json.message);
 
-      showToast(`Status pendaftar diubah menjadi ${newStatus}!`);
+      showToast("Data pendaftar berhasil diperbarui!");
       if (selectedSubmission && selectedSubmission.id === subId) {
-        setSelectedSubmission({ ...selectedSubmission, status: newStatus, notes: statusUpdateNotes });
+        setSelectedSubmission({
+          ...selectedSubmission,
+          ...subEditForm,
+          status: newStatus,
+          notes: statusUpdateNotes,
+        });
       }
       if (selectedRecruitment) loadSubmissions(selectedRecruitment.id);
     } catch (err: any) {
-      showToast(err.message || "Gagal mengubah status pendaftar", "error");
+      showToast(err.message || "Gagal memperbarui data pendaftar", "error");
     }
   };
 
@@ -1352,23 +1382,42 @@ export default function RecruitmentAdminManager() {
                             : "Pending"}
                         </span>
                       </td>
-                      <td style={{ padding: "12px 14px", textAlign: "right" }}>
-                        <button
-                          type="button"
-                          onClick={() => handleOpenSubmissionDetail(sub)}
-                          style={{
-                            padding: "6px 12px",
-                            borderRadius: "8px",
-                            border: "1px solid var(--cv-orange, #ff6b1a)",
-                            background: "rgba(255, 107, 26, 0.1)",
-                            color: "var(--cv-orange, #ff6b1a)",
-                            fontWeight: 600,
-                            fontSize: "0.82rem",
-                            cursor: "pointer",
-                          }}
-                        >
-                          Lihat Jawaban
-                        </button>
+                      <td style={{ padding: "12px 14px", textAlign: "right", whiteSpace: "nowrap" }}>
+                        <div style={{ display: "inline-flex", gap: "6px", justifyContent: "flex-end" }}>
+                          <button
+                            type="button"
+                            onClick={() => handleOpenSubmissionDetail(sub)}
+                            style={{
+                              padding: "6px 10px",
+                              borderRadius: "8px",
+                              border: "1px solid var(--cv-orange, #ff6b1a)",
+                              background: "rgba(255, 107, 26, 0.1)",
+                              color: "var(--cv-orange, #ff6b1a)",
+                              fontWeight: 600,
+                              fontSize: "0.78rem",
+                              cursor: "pointer",
+                            }}
+                          >
+                            Lihat / Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteSubmission(sub.id)}
+                            title="Hapus data pendaftar"
+                            style={{
+                              padding: "6px 10px",
+                              borderRadius: "8px",
+                              border: "1px solid rgba(239, 68, 68, 0.35)",
+                              background: "rgba(239, 68, 68, 0.12)",
+                              color: "#ef4444",
+                              fontWeight: 600,
+                              fontSize: "0.78rem",
+                              cursor: "pointer",
+                            }}
+                          >
+                            <i className="bx bx-trash" /> Hapus
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -2190,6 +2239,53 @@ export default function RecruitmentAdminManager() {
 
               <div>
                 <label style={{ fontSize: "0.8rem", color: "var(--fg-muted, #a3978c)", fontWeight: 600 }}>
+                  Edit Data Pendaftar:
+                </label>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "8px", marginTop: "6px", marginBottom: "10px" }}>
+                  <input
+                    type="text"
+                    placeholder="Nama Lengkap"
+                    value={subEditForm.full_name}
+                    onChange={(e) => setSubEditForm({ ...subEditForm, full_name: e.target.value })}
+                    style={{ padding: "6px 10px", borderRadius: "6px", border: "1px solid rgba(255,255,255,0.15)", background: "#221c18", color: "#fff", fontSize: "0.82rem" }}
+                  />
+                  <input
+                    type="text"
+                    placeholder="Nama Panggilan"
+                    value={subEditForm.nickname}
+                    onChange={(e) => setSubEditForm({ ...subEditForm, nickname: e.target.value })}
+                    style={{ padding: "6px 10px", borderRadius: "6px", border: "1px solid rgba(255,255,255,0.15)", background: "#221c18", color: "#fff", fontSize: "0.82rem" }}
+                  />
+                  <input
+                    type="text"
+                    placeholder="Kota Domisili"
+                    value={subEditForm.city}
+                    onChange={(e) => setSubEditForm({ ...subEditForm, city: e.target.value })}
+                    style={{ padding: "6px 10px", borderRadius: "6px", border: "1px solid rgba(255,255,255,0.15)", background: "#221c18", color: "#fff", fontSize: "0.82rem" }}
+                  />
+                  <input
+                    type="text"
+                    placeholder="ID LINE"
+                    value={subEditForm.line_id}
+                    onChange={(e) => setSubEditForm({ ...subEditForm, line_id: e.target.value })}
+                    style={{ padding: "6px 10px", borderRadius: "6px", border: "1px solid rgba(255,255,255,0.15)", background: "#221c18", color: "#fff", fontSize: "0.82rem" }}
+                  />
+                  <input
+                    type="text"
+                    placeholder="WhatsApp / Keterangan"
+                    value={subEditForm.whatsapp}
+                    onChange={(e) => setSubEditForm({ ...subEditForm, whatsapp: e.target.value })}
+                    style={{ padding: "6px 10px", borderRadius: "6px", border: "1px solid rgba(255,255,255,0.15)", background: "#221c18", color: "#fff", fontSize: "0.82rem" }}
+                  />
+                  <input
+                    type="text"
+                    placeholder="Divisi Pilihan"
+                    value={subEditForm.division}
+                    onChange={(e) => setSubEditForm({ ...subEditForm, division: e.target.value })}
+                    style={{ padding: "6px 10px", borderRadius: "6px", border: "1px solid rgba(255,255,255,0.15)", background: "#221c18", color: "#fff", fontSize: "0.82rem" }}
+                  />
+                </div>
+                <label style={{ fontSize: "0.8rem", color: "var(--fg-muted, #a3978c)", fontWeight: 600 }}>
                   Catatan Admin (Notes):
                 </label>
                 <div style={{ display: "flex", gap: "8px", marginTop: "4px" }}>
@@ -2222,7 +2318,7 @@ export default function RecruitmentAdminManager() {
                       cursor: "pointer",
                     }}
                   >
-                    Simpan Catatan
+                    Simpan Perubahan
                   </button>
                 </div>
               </div>

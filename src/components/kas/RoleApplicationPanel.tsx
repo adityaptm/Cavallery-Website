@@ -97,7 +97,9 @@ export default function RoleApplicationPanel({
   // Form state
   const [roleType, setRoleType] = useState<"admin" | "volunteer">("admin");
   const [adminStep, setAdminStep] = useState<number>(0); // 0: Data Diri, 1: Umum, 2: Divisi, 3: Tinjau & Kirim
+  const [confirmReady, setConfirmReady] = useState(false);
   const [adminAnswers, setAdminAnswers] = useState<Record<string, any>>({});
+  const [disabledRoles, setDisabledRoles] = useState<string[]>([]);
   const [draftLoaded, setDraftLoaded] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
@@ -230,6 +232,14 @@ export default function RoleApplicationPanel({
 
   useEffect(() => {
     fetchApplications();
+    fetch("/api/recruitment/master-data?t=" + Date.now())
+      .then((res) => res.json())
+      .then((json) => {
+        if (json.success && Array.isArray(json.data?.disabledRoles)) {
+          setDisabledRoles(json.data.disabledRoles);
+        }
+      })
+      .catch(() => {});
   }, [fetchApplications]);
 
   const hasPendingForSelected = applications.some(
@@ -422,6 +432,14 @@ export default function RoleApplicationPanel({
         }
       }
 
+      if (!confirmReady) {
+        setAlert({
+          type: "error",
+          msg: "Centang konfirmasi bahwa kamu sudah yakin dengan data yang diisi sebelum mengirim.",
+        });
+        return;
+      }
+
       const formatAns = (val: any) =>
         typeof val === "boolean"
           ? val
@@ -489,6 +507,7 @@ export default function RoleApplicationPanel({
             ...(sessionUser?.nama ? { oprec26_nama_lengkap: sessionUser.nama } : {}),
             ...(sessionUser?.idLine ? { oprec26_id_line: sessionUser.idLine } : {}),
           });
+          setConfirmReady(false);
           setAdminStep(0);
           fetchApplications();
         }
@@ -911,11 +930,21 @@ export default function RoleApplicationPanel({
                                   ? "-- Tidak ada / Opsional --"
                                   : `-- Pilih ${q.label} --`}
                               </option>
-                              {q.options?.map((opt) => (
-                                <option key={opt} value={opt}>
-                                  {opt}
-                                </option>
-                              ))}
+                              {q.options
+                                ?.filter((opt) => {
+                                  if (
+                                    q.field_key === "oprec26_divisi" ||
+                                    q.field_key === "oprec26_divisi_cadangan"
+                                  ) {
+                                    return !disabledRoles.includes(opt);
+                                  }
+                                  return true;
+                                })
+                                .map((opt) => (
+                                  <option key={opt} value={opt}>
+                                    {opt}
+                                  </option>
+                                ))}
                             </select>
                           ) : q.type === "radio" ? (
                             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 4 }}>
@@ -1141,6 +1170,40 @@ export default function RoleApplicationPanel({
                         })}
                       </div>
                     ))}
+
+                    {/* Konfirmasi Akhir Sebelum Kirim */}
+                    <label
+                      style={{
+                        display: "flex",
+                        alignItems: "flex-start",
+                        gap: 10,
+                        padding: "13px 15px",
+                        borderRadius: 12,
+                        background: confirmReady ? "rgba(16, 185, 129, 0.12)" : "var(--surface)",
+                        border: confirmReady ? "1.5px solid #10b981" : "1.5px solid var(--border)",
+                        cursor: "pointer",
+                      }}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={confirmReady}
+                        onChange={(e) => {
+                          setConfirmReady(e.target.checked);
+                          if (e.target.checked && alert?.type === "error") setAlert(null);
+                        }}
+                        style={{
+                          width: 18,
+                          height: 18,
+                          accentColor: "#10b981",
+                          marginTop: 2,
+                          flexShrink: 0,
+                        }}
+                      />
+                      <span style={{ fontSize: "0.85rem", color: "var(--fg)", lineHeight: 1.45, fontWeight: 600 }}>
+                        Saya sudah meninjau semua data di atas dan yakin isiannya sudah benar untuk dikirim.{" "}
+                        <span style={{ color: "#ef4444" }}>*</span>
+                      </span>
+                    </label>
                   </div>
                 )}
 
@@ -1193,8 +1256,14 @@ export default function RoleApplicationPanel({
                     <button
                       type="submit"
                       className={styles.submitBtn}
-                      disabled={submitting}
-                      style={{ width: "auto", minWidth: 200, margin: 0 }}
+                      disabled={submitting || !confirmReady}
+                      style={{
+                        width: "auto",
+                        minWidth: 200,
+                        margin: 0,
+                        opacity: !confirmReady && !submitting ? 0.55 : 1,
+                        cursor: !confirmReady && !submitting ? "not-allowed" : "pointer",
+                      }}
                     >
                       {submitting ? (
                         <>

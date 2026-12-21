@@ -52,18 +52,63 @@ export async function PATCH(
     }
 
     const body = await request.json();
-    const { status, notes } = body;
+    const { status, notes, full_name, nickname, city, whatsapp, line_id, division } = body;
 
-    if (!status || !["pending", "approved", "rejected"].includes(status)) {
+    if (status !== undefined && !["pending", "approved", "rejected"].includes(status)) {
       return NextResponse.json({ success: false, message: "Status tidak valid" }, { status: 400 });
     }
 
-    const ok = await updateSubmissionStatus(subId, status, notes);
-    if (!ok) {
-      return NextResponse.json({ success: false, message: "Gagal memperbarui status pendaftar." }, { status: 500 });
+    const updates: string[] = [];
+    const values: any[] = [];
+
+    if (status !== undefined) {
+      updates.push("status = ?");
+      values.push(status);
+    }
+    if (notes !== undefined) {
+      updates.push("notes = ?");
+      values.push(notes || null);
+    }
+    if (full_name !== undefined && String(full_name).trim()) {
+      updates.push("full_name = ?");
+      values.push(String(full_name).trim());
+    }
+    if (nickname !== undefined) {
+      updates.push("nickname = ?");
+      values.push(nickname ? String(nickname).trim() : null);
+    }
+    if (city !== undefined) {
+      updates.push("city = ?");
+      values.push(String(city || "-").trim());
+    }
+    if (whatsapp !== undefined) {
+      updates.push("whatsapp = ?");
+      values.push(String(whatsapp || "-").trim());
+    }
+    if (line_id !== undefined) {
+      updates.push("line_id = ?");
+      values.push(line_id ? String(line_id).trim() : null);
+    }
+    if (division !== undefined) {
+      updates.push("division = ?");
+      values.push(division ? String(division).trim() : null);
     }
 
-    return NextResponse.json({ success: true, message: "Status pendaftar berhasil diperbarui!" });
+    if (updates.length === 0) {
+      return NextResponse.json({ success: false, message: "Tidak ada data yang diubah." }, { status: 400 });
+    }
+
+    values.push(subId);
+    const res: any = await query(
+      `UPDATE recruitment_submissions SET ${updates.join(", ")} WHERE id = ?`,
+      values
+    );
+    const ok = Boolean(res && res.affectedRows > 0);
+    if (!ok) {
+      return NextResponse.json({ success: false, message: "Gagal memperbarui data pendaftar." }, { status: 500 });
+    }
+
+    return NextResponse.json({ success: true, message: "Data pendaftar berhasil diperbarui!" });
   } catch (error: any) {
     console.error("[API submission status PATCH] Error:", error);
     return NextResponse.json({ success: false, message: error?.message }, { status: 500 });

@@ -5,6 +5,7 @@ import {
   DEFAULT_JOIN_PAGE_MASTER_DATA,
   type JoinPageMasterData,
 } from "@/lib/joinPageDefaults";
+import { OPREC_ROLE_OPTIONS } from "@/lib/oprecAdminQuestions";
 
 export default function JoinMasterDataEditor({
   onToast,
@@ -316,6 +317,70 @@ export default function JoinMasterDataEditor({
       {/* 2. DIVISI & SUB-DIVISI */}
       {section === "divisions" && (
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          {/* Enable / Disable Dropdown Divisi Oprec */}
+          <div
+            style={{
+              padding: 16,
+              borderRadius: 14,
+              background: "rgba(24, 20, 18, 0.72)",
+              border: "1px solid rgba(255, 107, 26, 0.28)",
+              display: "flex",
+              flexDirection: "column",
+              gap: 10,
+            }}
+          >
+            <div>
+              <div style={{ fontWeight: 800, fontSize: "0.92rem", color: "#f5efe6" }}>
+                Status Buka / Tutup Pilihan Dropdown Divisi
+              </div>
+              <div style={{ fontSize: "0.78rem", color: "#a3978c", marginTop: 2 }}>
+                Nonaktifkan peran yang sedang tidak dibuka (misalnya <strong>Web Developer</strong>) agar tidak muncul di dropdown form <code>/join</code> maupun dashboard user kas. Jangan lupa klik <strong>Simpan Master Data</strong>.
+              </div>
+            </div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              {OPREC_ROLE_OPTIONS.map((roleName) => {
+                const disabledList = Array.isArray(data.disabledRoles) ? data.disabledRoles : [];
+                const isDisabled = disabledList.includes(roleName);
+                return (
+                  <button
+                    key={roleName}
+                    type="button"
+                    onClick={() => {
+                      const nextDisabled = isDisabled
+                        ? disabledList.filter((r) => r !== roleName)
+                        : [...disabledList, roleName];
+                      setData({ ...data, disabledRoles: nextDisabled });
+                    }}
+                    style={{
+                      padding: "7px 12px",
+                      borderRadius: 999,
+                      border: isDisabled
+                        ? "1px solid rgba(239, 68, 68, 0.45)"
+                        : "1px solid rgba(16, 185, 129, 0.45)",
+                      background: isDisabled
+                        ? "rgba(239, 68, 68, 0.14)"
+                        : "rgba(16, 185, 129, 0.14)",
+                      color: isDisabled ? "#f87171" : "#34d399",
+                      fontSize: "0.78rem",
+                      fontWeight: 700,
+                      cursor: "pointer",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 5,
+                    }}
+                    title={isDisabled ? "Klik untuk membuka kembali divisi ini" : "Klik untuk menonaktifkan divisi ini"}
+                  >
+                    <i className={`bx ${isDisabled ? "bx-block" : "bx-check-circle"}`} />
+                    <span>{roleName}</span>
+                    <span style={{ opacity: 0.75, fontSize: "0.7rem" }}>
+                      ({isDisabled ? "Tutup" : "Buka"})
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           {data.divisions.map((div, idx) => (
             <div
               key={div.id || idx}

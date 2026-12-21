@@ -95,6 +95,9 @@ export async function getJoinPageMasterData(): Promise<JoinPageMasterData> {
           typeof parsed.kasNominalNote === "string"
             ? parsed.kasNominalNote
             : DEFAULT_JOIN_PAGE_MASTER_DATA.kasNominalNote,
+        disabledRoles: Array.isArray(parsed.disabledRoles)
+          ? parsed.disabledRoles.filter((x: any) => typeof x === "string")
+          : [],
         requirements: Array.isArray(parsed.requirements)
           ? parsed.requirements
           : DEFAULT_JOIN_PAGE_MASTER_DATA.requirements,
