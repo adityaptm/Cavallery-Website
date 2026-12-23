@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { getKasBankConfig } from "@/lib/kasConfig";
+import { getKasBankConfig } from "@/lib/kasShared";
 
 export default function BankTransferCard() {
   const bank = getKasBankConfig();

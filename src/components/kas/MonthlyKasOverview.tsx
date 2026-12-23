@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { getCurrentJakartaMonthYear } from "@/lib/kasConfig";
+import { getCurrentJakartaMonthYear } from "@/lib/kasShared";
 
 const MONTH_SHORT = [
   "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",

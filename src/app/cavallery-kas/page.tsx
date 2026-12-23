@@ -9,7 +9,7 @@ import RoleApplicationPanel from "@/components/kas/RoleApplicationPanel";
 import KritikSaranPanel from "@/components/kas/KritikSaranPanel";
 import PanduanSingkatAccordion from "@/components/kas/PanduanSingkatAccordion";
 import DivisiPointsCard from "@/components/kas/DivisiPointsCard";
-import { formatWibDateTime } from "@/lib/kasConfig";
+import { formatWibDateTime } from "@/lib/kasShared";
 
 const PLATFORMS = ["LINE", "X (Twitter)", "Instagram", "TikTok", "Discord"];
 
