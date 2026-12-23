@@ -15,13 +15,28 @@ export async function GET(req: NextRequest) {
       (await query<any[]>(
         `SELECT d.id, d.nama, d.created_at,
           COUNT(p.id) AS total_penilai,
-          COALESCE(AVG(p.nilai), 0) AS rata_nilai
+          COALESCE(AVG(p.nilai), 0) AS rata_nilai,
+          COALESCE(SUM(p.nilai), 0) AS total_poin
          FROM \`divisi\` d
          LEFT JOIN \`penilaian_divisi\` p ON p.divisi_id = d.id
          GROUP BY d.id, d.nama, d.created_at
-         ORDER BY d.nama ASC`
+         ORDER BY total_poin DESC, d.nama ASC`
       )) || [];
-    return NextResponse.json({ status: true, data: rows });
+
+    const ratings =
+      (await query<any[]>(
+        `SELECT p.id, p.member_id, p.divisi_id, d.nama AS nama_divisi,
+          p.tahun, p.nilai, p.alasan, p.updated_at,
+          COALESCE(a.nama_lengkap, CONCAT('Member #', p.member_id)) AS nama_member,
+          COALESCE(a.no_anggota, '-') AS no_anggota
+         FROM \`penilaian_divisi\` p
+         JOIN \`divisi\` d ON d.id = p.divisi_id
+         LEFT JOIN \`anggota\` a ON a.id = p.member_id
+         ORDER BY p.updated_at DESC
+         LIMIT 200`
+      )) || [];
+
+    return NextResponse.json({ status: true, data: rows, ratings });
   } catch (err: any) {
     return NextResponse.json({ status: false, message: err?.message || "Gagal memuat divisi" }, { status: 500 });
   }

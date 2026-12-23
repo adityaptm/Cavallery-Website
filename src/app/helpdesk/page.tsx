@@ -164,8 +164,11 @@ export default function HelpdeskPage() {
 
       setAlert({
         type: "success",
-        msg: "Tiket bantuan berhasil dikirim ke Divisi IT! Pantau status & tanggapannya di bagian Cek Status Tiket di bawah.",
+        msg: "Terima kasih! Permintaanmu sudah diterima dan segera diproses oleh Divisi IT. Pantau status & tanggapannya di bagian Cek Status Tiket di bawah.",
       });
+      setTimeout(() => {
+        setAlert((prev) => (prev?.type === "success" ? null : prev));
+      }, 8000);
       setPesan("");
       clearSelectedImage();
       fetchTickets();
@@ -243,9 +246,33 @@ export default function HelpdeskPage() {
                 color: alert.type === "success" ? "#10b981" : "#ef4444",
                 fontSize: "0.88rem",
                 fontWeight: 600,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 10,
               }}
             >
-              {alert.msg}
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                <i className={`bx ${alert.type === "success" ? "bx-check-circle" : "bx-error-circle"}`} style={{ fontSize: "1.15rem", flexShrink: 0 }} />
+                {alert.msg}
+              </span>
+              <button
+                type="button"
+                onClick={() => setAlert(null)}
+                aria-label="Tutup notifikasi"
+                style={{
+                  background: "transparent",
+                  border: "none",
+                  color: "inherit",
+                  fontSize: "1.2rem",
+                  cursor: "pointer",
+                  padding: 0,
+                  lineHeight: 1,
+                  flexShrink: 0,
+                }}
+              >
+                ×
+              </button>
             </div>
           )}
 

@@ -175,6 +175,7 @@ export default function CavalleryKasPage() {
     "bayar" | "riwayat" | "kupon" | "donasi" | "war" | "daftar" | "kritik" | "keaktifan"
   >("bayar");
   const [initialDaftarDivisi, setInitialDaftarDivisi] = useState<string>("");
+  const [divisiRefreshKey, setDivisiRefreshKey] = useState(0);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -6092,10 +6093,14 @@ export default function CavalleryKasPage() {
         {portalTab === "keaktifan" && (
           <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
             <div className="km-panel">
-              <DivisiFavoritPanel isAnggota={sessionUser?.type === "anggota"} />
+              <DivisiFavoritPanel
+                isAnggota={sessionUser?.type === "anggota"}
+                onSaved={() => setDivisiRefreshKey((k) => k + 1)}
+              />
             </div>
             <div className="km-panel">
               <DivisiPointsCard
+                refreshKey={divisiRefreshKey}
                 isAdmin={
                   sessionUser?.jabatan === "Admin Fanbase" ||
                   String(sessionUser?.jabatan || "").toLowerCase().includes("admin")

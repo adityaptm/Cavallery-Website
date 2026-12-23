@@ -20,7 +20,13 @@ interface MyRating {
   updated_at?: string;
 }
 
-export default function DivisiFavoritPanel({ isAnggota }: { isAnggota: boolean }) {
+export default function DivisiFavoritPanel({
+  isAnggota,
+  onSaved,
+}: {
+  isAnggota: boolean;
+  onSaved?: () => void;
+}) {
   const jakarta = getCurrentJakartaMonthYear();
   const [tahun] = useState(jakarta.tahun);
   const [divisions, setDivisions] = useState<DivisionRow[]>([]);
@@ -100,7 +106,11 @@ export default function DivisiFavoritPanel({ isAnggota }: { isAnggota: boolean }
         setFeedback({ type: "error", msg: json.message || "Gagal menyimpan penilaian." });
       } else {
         setFeedback({ type: "success", msg: json.message || "Penilaian berhasil disimpan!" });
+        setTimeout(() => {
+          setFeedback((prev) => (prev?.type === "success" ? null : prev));
+        }, 4000);
         await loadData();
+        if (onSaved) onSaved();
       }
     } catch {
       setFeedback({ type: "error", msg: "Terjadi kesalahan koneksi ke server." });
@@ -165,24 +175,6 @@ export default function DivisiFavoritPanel({ isAnggota }: { isAnggota: boolean }
         </div>
       ) : (
         <>
-          {myRating && (
-            <div
-              style={{
-                padding: "12px 16px",
-                borderRadius: 14,
-                background: "rgba(22, 163, 74, 0.1)",
-                border: "1px solid rgba(22, 163, 74, 0.35)",
-                color: "var(--km-text, #2a170b)",
-                fontSize: "0.84rem",
-              }}
-            >
-              <strong style={{ color: "#15803d" }}>
-                <i className="bx bx-check-circle" /> Penilaian tersimpan ({tahun}):
-              </strong>{" "}
-              {myRating.nama_divisi} · {myRating.nilai}/5 bintang — &ldquo;{myRating.alasan}&rdquo;
-            </div>
-          )}
-
           {!isAnggota ? (
             <div
               style={{

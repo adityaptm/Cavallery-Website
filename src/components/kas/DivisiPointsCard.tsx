@@ -12,7 +12,13 @@ interface DivisiPointRow {
   updated_at: string | null;
 }
 
-export default function DivisiPointsCard({ isAdmin = false }: { isAdmin?: boolean }) {
+export default function DivisiPointsCard({
+  isAdmin = false,
+  refreshKey = 0,
+}: {
+  isAdmin?: boolean;
+  refreshKey?: number;
+}) {
   const [rows, setRows] = useState<DivisiPointRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -44,7 +50,7 @@ export default function DivisiPointsCard({ isAdmin = false }: { isAdmin?: boolea
       }
     }, 15000);
     return () => clearInterval(interval);
-  }, [loadPoints, editingId]);
+  }, [loadPoints, editingId, refreshKey]);
 
   const handleSave = async (id: number) => {
     setSaving(true);
