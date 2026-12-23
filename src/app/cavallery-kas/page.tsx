@@ -7,6 +7,9 @@ import styles from "./page.module.css";
 import { getMemberBadge } from "@/lib/badges";
 import RoleApplicationPanel from "@/components/kas/RoleApplicationPanel";
 import KritikSaranPanel from "@/components/kas/KritikSaranPanel";
+import PanduanSingkatAccordion from "@/components/kas/PanduanSingkatAccordion";
+import DivisiPointsCard from "@/components/kas/DivisiPointsCard";
+import { formatWibDateTime } from "@/lib/kasConfig";
 
 const PLATFORMS = ["LINE", "X (Twitter)", "Instagram", "TikTok", "Discord"];
 
@@ -197,6 +200,9 @@ export default function CavalleryKasPage() {
   );
   const [fileKas, setFileKas] = useState<File | null>(null);
   const [previewKas, setPreviewKas] = useState<string | null>(null);
+  const [isDraggingKas, setIsDraggingKas] = useState(false);
+  const [kasLastUpdatedAt, setKasLastUpdatedAt] = useState<string | null>(null);
+  const kasFileInputRef = useRef<HTMLInputElement>(null);
   const [kasAlert, setKasAlert] = useState<{
     type: "success" | "error";
     msg: string;
@@ -1021,6 +1027,7 @@ export default function CavalleryKasPage() {
       const json = await res.json();
       if (json.status) {
         if (json.data) setKasHistory(json.data);
+        if (json.lastUpdatedAt) setKasLastUpdatedAt(json.lastUpdatedAt);
         if (json.anggotaSejak) setMemberJoinDate(json.anggotaSejak);
         if (json.monthlyStatus) {
           setMonthlyStatus(json.monthlyStatus);
@@ -1846,6 +1853,82 @@ export default function CavalleryKasPage() {
     setPortalTab("bayar");
     handleApplyVoucher(code);
   };
+
+  // Kas: Validasi & Pilih File (Klik, Drag & Drop, atau Paste Ctrl+V)
+  const handleSelectKasFile = useCallback((file?: File | null) => {
+    if (!file) return;
+    const allowedMimes = [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+      "image/jpg",
+      "application/pdf",
+    ];
+    const extLower = (file.name.split(".").pop() || "").toLowerCase();
+    const allowedExts = ["jpg", "jpeg", "png", "webp", "pdf"];
+
+    if (!allowedMimes.includes(file.type) && !allowedExts.includes(extLower)) {
+      setKasAlert({
+        type: "error",
+        msg: "Format file tidak didukung. Gunakan JPG, PNG, WebP, atau PDF.",
+      });
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setKasAlert({
+        type: "error",
+        msg: "Ukuran file melebihi batas maksimal 5MB.",
+      });
+      return;
+    }
+
+    setKasAlert(null);
+    setFileKas(file);
+    if (previewKas) {
+      try {
+        URL.revokeObjectURL(previewKas);
+      } catch {}
+    }
+    if (file.type === "application/pdf" || extLower === "pdf") {
+      setPreviewKas("PDF_PREVIEW");
+    } else {
+      setPreviewKas(URL.createObjectURL(file));
+    }
+  }, [previewKas]);
+
+  const handleRemoveKasFile = () => {
+    if (previewKas && previewKas !== "PDF_PREVIEW") {
+      try {
+        URL.revokeObjectURL(previewKas);
+      } catch {}
+    }
+    setFileKas(null);
+    setPreviewKas(null);
+    if (kasFileInputRef.current) kasFileInputRef.current.value = "";
+  };
+
+  // Global paste (Ctrl+V) listener saat tab Bayar Kas aktif
+  useEffect(() => {
+    if (!sessionUser || portalTab !== "bayar" || kasSuccessData) return;
+    const onPaste = (e: ClipboardEvent) => {
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i];
+        if (item.kind === "file") {
+          const pastedFile = item.getAsFile();
+          if (pastedFile) {
+            e.preventDefault();
+            handleSelectKasFile(pastedFile);
+            break;
+          }
+        }
+      }
+    };
+    window.addEventListener("paste", onPaste);
+    return () => window.removeEventListener("paste", onPaste);
+  }, [sessionUser, portalTab, kasSuccessData, handleSelectKasFile]);
 
   // Kas: Handle Submit
   const handleKasSubmit = async (e: React.FormEvent) => {
@@ -3533,6 +3616,42 @@ export default function CavalleryKasPage() {
                 </p>
               </div>
 
+              {/* Info Terakhir Diperbarui & SLA Konfirmasi */}
+              <div
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  justifyContent: "center",
+                  gap: "8px 16px",
+                  fontSize: "0.78rem",
+                  color: "var(--fg-muted)",
+                  padding: "8px 14px",
+                  borderRadius: 12,
+                  background: "rgba(247, 241, 232, 0.7)",
+                  border: "1px dashed rgba(229, 120, 48, 0.35)",
+                }}
+              >
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+                  <i className="bx bx-refresh" style={{ color: "var(--gold)" }} />
+                  Terakhir Diperbarui:{" "}
+                  <strong style={{ color: "var(--fg)" }}>
+                    {kasLastUpdatedAt ? formatWibDateTime(kasLastUpdatedAt) : "Belum ada transaksi"}
+                  </strong>
+                </span>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+                  <i className="bx bx-time-five" style={{ color: "var(--gold)" }} />
+                  <strong>Konfirmasi pembayaran maksimal 1x24 jam</strong>
+                </span>
+              </div>
+
+              {/* Panduan Singkat */}
+              <PanduanSingkatAccordion />
+
+              {/* Peringkat Poin & Bintang Divisi */}
+              <DivisiPointsCard
+                isAdmin={sessionUser?.jabatan === "Admin Fanbase"}
+              />
+
               {/* QRIS Container */}
               <div className={styles.qrisWrap}>
                 <img
@@ -4153,58 +4272,94 @@ export default function CavalleryKasPage() {
                       <span className={styles.badgeWajib}>WAJIB</span>
                     </div>
 
-                    {previewKas ? (
-                      <div className={styles.previewWrap}>
-                        <img
-                          src={previewKas}
-                          alt="Preview Bukti Kas"
-                          className={styles.previewImg}
-                        />
+                    {fileKas && previewKas ? (
+                      <div className={styles.previewWrap} style={{ maxWidth: 320 }}>
+                        {previewKas === "PDF_PREVIEW" ? (
+                          <div
+                            style={{
+                              padding: "18px 16px",
+                              background: "#f7f1e8",
+                              border: "1.5px solid rgba(229, 120, 48, 0.4)",
+                              borderRadius: 12,
+                              display: "flex",
+                              alignItems: "center",
+                              gap: 12,
+                              color: "#2a1f16",
+                            }}
+                          >
+                            <i className="bx bxs-file-pdf" style={{ fontSize: "2.2rem", color: "#dc2626", flexShrink: 0 }} />
+                            <div style={{ minWidth: 0, textAlign: "left" }}>
+                              <div style={{ fontSize: "0.84rem", fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                                {fileKas.name}
+                              </div>
+                              <div style={{ fontSize: "0.74rem", color: "#785a46" }}>
+                                PDF • {(fileKas.size / 1024).toFixed(1)} KB
+                              </div>
+                            </div>
+                          </div>
+                        ) : (
+                          <img
+                            src={previewKas}
+                            alt="Preview Bukti Kas"
+                            className={styles.previewImg}
+                          />
+                        )}
                         <button
                           type="button"
                           className={styles.removeFileBtn}
-                          onClick={() => {
-                            setFileKas(null);
-                            setPreviewKas(null);
-                          }}
-                          title="Hapus gambar"
+                          onClick={handleRemoveKasFile}
+                          title="Hapus file bukti bayar"
                         >
                           &times;
                         </button>
                       </div>
                     ) : (
-                      <div className={styles.uploadBox}>
+                      <div
+                        className={`${styles.uploadBox} ${isDraggingKas ? styles.uploadBoxDragActive : ""}`}
+                        onClick={() => kasFileInputRef.current?.click()}
+                        onDragEnter={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setIsDraggingKas(true);
+                        }}
+                        onDragOver={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          if (!isDraggingKas) setIsDraggingKas(true);
+                        }}
+                        onDragLeave={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setIsDraggingKas(false);
+                        }}
+                        onDrop={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setIsDraggingKas(false);
+                          const dropped = e.dataTransfer?.files?.[0];
+                          if (dropped) handleSelectKasFile(dropped);
+                        }}
+                      >
                         <input
+                          ref={kasFileInputRef}
                           type="file"
-                          accept="image/*"
+                          accept="image/jpeg,image/png,image/webp,application/pdf,.jpg,.jpeg,.png,.webp,.pdf"
                           onChange={(e) => {
                             const sel = e.target.files?.[0];
-                            if (sel) {
-                              setFileKas(sel);
-                              setPreviewKas(URL.createObjectURL(sel));
-                            }
+                            if (sel) handleSelectKasFile(sel);
                           }}
-                          className={styles.fileInput}
-                          required={
-                            !(
-                              appliedVoucher &&
-                              cleanNominalKas > 0 &&
-                              Math.max(
-                                0,
-                                cleanNominalKas -
-                                  appliedVoucher.nominalPotongan,
-                              ) === 0
-                            )
-                          }
+                          style={{ display: "none" }}
                         />
                         <i
                           className={`bx bx-cloud-upload ${styles.uploadIcon}`}
                         />
                         <p className={styles.uploadText}>
-                          Klik atau seret screenshot bukti bayar ke sini
+                          {isDraggingKas
+                            ? "Lepaskan file di sini..."
+                            : "Klik, seret (drag & drop), atau tempel (Ctrl+V) bukti bayar di sini"}
                         </p>
                         <p className={styles.uploadHint}>
-                          Format: JPG, PNG, WebP (Maks. 5MB)
+                          Format: JPG, PNG, WebP, atau PDF (Maks. 5MB)
                         </p>
                       </div>
                     )}
@@ -4793,11 +4948,12 @@ export default function CavalleryKasPage() {
                       let badgeText = "Menunggu Verifikasi";
                       if (item.status === "diverifikasi") {
                         badgeClass = styles.badgeDiverifikasi;
-                        badgeText = "Diverifikasi";
+                        badgeText = "Diterima";
                       } else if (item.status === "ditolak") {
                         badgeClass = styles.badgeDitolak;
                         badgeText = "Ditolak";
                       }
+                      const alasanTolak = item.alasan_tolak || item.alasanTolak || "";
 
                       const rawDate = item.created_at || item.createdAt;
                       let dateFormatted = "-";
@@ -4828,6 +4984,22 @@ export default function CavalleryKasPage() {
                             <span className={styles.historyDate}>
                               {dateFormatted}
                             </span>
+                            {item.status === "ditolak" && alasanTolak && (
+                              <div
+                                style={{
+                                  marginTop: 6,
+                                  padding: "7px 10px",
+                                  borderRadius: 8,
+                                  background: "rgba(239, 68, 68, 0.1)",
+                                  border: "1px solid rgba(239, 68, 68, 0.3)",
+                                  color: "#b91c1c",
+                                  fontSize: "0.78rem",
+                                  lineHeight: 1.4,
+                                }}
+                              >
+                                <strong>Alasan Penolakan:</strong> {alasanTolak}
+                              </div>
+                            )}
                           </div>
 
                           <div
@@ -4840,6 +5012,35 @@ export default function CavalleryKasPage() {
                           >
                             <span className={badgeClass}>{badgeText}</span>
                             <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", justifyContent: "flex-end" }}>
+                              {item.status === "ditolak" && (
+                                <button
+                                  type="button"
+                                  className={styles.receiptBtn}
+                                  style={{ background: "#dc2626", color: "#fff", borderColor: "#dc2626" }}
+                                  onClick={() => {
+                                    const p = String(item.periode || "");
+                                    const mIdx = MONTH_NAMES.findIndex((m) =>
+                                      p.toLowerCase().includes(m.toLowerCase())
+                                    );
+                                    if (mIdx >= 0) setPeriodeBulan(mIdx + 1);
+                                    const yMatch = p.match(/(20\d{2})/);
+                                    if (yMatch) setPeriodeTahun(Number(yMatch[1]));
+                                    if (item.nominal > 0) {
+                                      setNominalKas(Number(item.nominal).toLocaleString("id-ID"));
+                                      setSelectedChipKas(Number(item.nominal));
+                                    }
+                                    setKasAlert({
+                                      type: "error",
+                                      msg: alasanTolak
+                                        ? `Silakan kirim ulang bukti bayar (sebelumnya ditolak: ${alasanTolak}).`
+                                        : "Silakan unggah ulang bukti bayar untuk periode ini.",
+                                    });
+                                    setPortalTab("bayar");
+                                  }}
+                                >
+                                  <i className="bx bx-upload" /> Kirim Ulang
+                                </button>
+                              )}
                               {item.status === "diverifikasi" && (
                                 <button
                                   type="button"

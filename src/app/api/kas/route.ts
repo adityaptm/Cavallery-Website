@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getUserSessionFromReq } from "@/lib/auth";
 import { appendKasRow } from "@/lib/googleSheets";
 import { query } from "@/lib/mysql";
+import { ensureKonfirmasiKasColumns, extractBaseMonthYear } from "@/lib/kasConfig";
 
 // ── GET: Ambil riwayat kas user yang sedang login ──
 export async function GET(req: NextRequest) {
@@ -14,10 +15,24 @@ export async function GET(req: NextRequest) {
       );
     }
 
+    await ensureKonfirmasiKasColumns();
+
     const rows = await query<any[]>(
       "SELECT * FROM konfirmasi_kas WHERE anggota_id = ? ORDER BY id DESC",
       [session.id]
     );
+
+    let lastUpdatedAt: string | null = null;
+    if (rows && rows.length > 0) {
+      const timestamps = rows
+        .flatMap((r) => [r.verified_at, r.created_at])
+        .filter(Boolean)
+        .map((t) => new Date(t).getTime())
+        .filter((n) => !isNaN(n));
+      if (timestamps.length > 0) {
+        lastUpdatedAt = new Date(Math.max(...timestamps)).toISOString();
+      }
+    }
 
     let monthlyStatus: any[] = [];
     let anggotaSejak: string | null = null;
@@ -43,6 +58,7 @@ export async function GET(req: NextRequest) {
       data: rows || [],
       monthlyStatus,
       anggotaSejak,
+      lastUpdatedAt,
     });
   } catch (error: any) {
     console.error("Get kas history error:", error);
@@ -64,6 +80,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    await ensureKonfirmasiKasColumns();
+
     const body = await req.json();
     const { periode, nominal, buktiBayarUrl, kodeVoucher, diskonVoucher } = body;
 
@@ -78,6 +96,32 @@ export async function POST(req: NextRequest) {
     }
 
     let finalPeriode = periode.trim();
+
+    // Cegah dobel pembayaran per periode (kecuali pengajuan sebelumnya berstatus 'ditolak')
+    const targetMonthYear = extractBaseMonthYear(finalPeriode);
+    if (targetMonthYear) {
+      const existingRows = await query<any[]>(
+        `SELECT id, periode, status FROM konfirmasi_kas
+         WHERE anggota_id = ? AND status IN ('pending', 'diverifikasi')`,
+        [session.id]
+      );
+      const duplicate = (existingRows || []).find(
+        (r) => extractBaseMonthYear(r.periode) === targetMonthYear
+      );
+      if (duplicate) {
+        const statusLabel =
+          duplicate.status === "diverifikasi"
+            ? "sudah diterima/lunas"
+            : "sedang menunggu verifikasi";
+        return NextResponse.json(
+          {
+            status: false,
+            message: `Pembayaran untuk periode ${targetMonthYear.toUpperCase()} ${statusLabel}. Tidak bisa mengirim ganda untuk periode yang sama.`,
+          },
+          { status: 409 }
+        );
+      }
+    }
 
     // Jika menggunakan voucher, validasi dan tandai sebagai digunakan
     if (kodeVoucher) {

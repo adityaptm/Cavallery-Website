@@ -3,6 +3,9 @@
 import { useEffect, useState } from "react";
 import styles from "@/app/internal/dashboard-admin-xv7r2q/keanggotaan/page.module.css";
 import ThemeToggle from "@/components/ThemeToggle";
+import MonthlyKasOverview from "@/components/kas/MonthlyKasOverview";
+import PanduanSingkatAccordion from "@/components/kas/PanduanSingkatAccordion";
+import DivisiPointsCard from "@/components/kas/DivisiPointsCard";
 
 function normalizeProofUrl(url?: string | null): string {
   if (!url) return "";
@@ -73,6 +76,18 @@ export default function PublicKasMatrixPage() {
   useEffect(() => {
     fetchMatrix(tahun);
   }, [tahun]);
+
+  // Tutup lightbox nota lewat tombol Escape
+  useEffect(() => {
+    if (!selectedNotaUrl) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setSelectedNotaUrl(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [selectedNotaUrl]);
 
   // Filter Matriks Anggota
   const filteredRows = (matrixData?.matrixRows || []).filter((r: any) => {
@@ -174,6 +189,17 @@ export default function PublicKasMatrixPage() {
         </div>
 
         {/* ── RINGKASAN KEUANGAN KAS ── */}
+        {matrixData && (
+          <>
+            <MonthlyKasOverview tahun={tahun} matrixData={matrixData} />
+            <div style={{ marginBottom: 20 }}>
+              <PanduanSingkatAccordion />
+            </div>
+            <div style={{ marginBottom: 20 }}>
+              <DivisiPointsCard isAdmin={false} />
+            </div>
+          </>
+        )}
         {matrixData && (
           <div style={{ marginBottom: 20 }}>
             {/* Header */}
@@ -1385,22 +1411,43 @@ export default function PublicKasMatrixPage() {
                 padding: 8,
               }}
             >
-              <img
-                src={normalizeProofUrl(selectedNotaUrl)}
-                alt="Bukti Nota Transaksi"
-                onError={(e) => {
-                  const target = e.currentTarget;
-                  if (!target.src.includes("bukti-1788285192192-ypyr5p.jpg")) {
-                    target.src = "/uploads/bukti/bukti-1788285192192-ypyr5p.jpg";
-                  }
-                }}
-                style={{
-                  maxWidth: "100%",
-                  maxHeight: "65vh",
-                  objectFit: "contain",
-                  borderRadius: 8,
-                }}
-              />
+              {(() => {
+                const normalizedUrl = normalizeProofUrl(selectedNotaUrl);
+                const isPdf = /\.pdf(\?|$)/i.test(normalizedUrl);
+                if (isPdf) {
+                  return (
+                    <iframe
+                      src={normalizedUrl}
+                      title="Preview PDF Nota Transaksi"
+                      style={{
+                        width: "100%",
+                        height: "65vh",
+                        border: "none",
+                        borderRadius: 8,
+                        background: "#ffffff",
+                      }}
+                    />
+                  );
+                }
+                return (
+                  <img
+                    src={normalizedUrl}
+                    alt="Bukti Nota Transaksi"
+                    onError={(e) => {
+                      const target = e.currentTarget;
+                      if (!target.src.includes("bukti-1788285192192-ypyr5p.jpg")) {
+                        target.src = "/uploads/bukti/bukti-1788285192192-ypyr5p.jpg";
+                      }
+                    }}
+                    style={{
+                      maxWidth: "100%",
+                      maxHeight: "65vh",
+                      objectFit: "contain",
+                      borderRadius: 8,
+                    }}
+                  />
+                );
+              })()}
             </div>
 
             {/* Navigasi & Thumbnail jika ada lebih dari 1 nota */}

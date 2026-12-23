@@ -12,18 +12,29 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ status: false, message: "File tidak ditemukan" }, { status: 400 });
     }
 
-    // Validate mime type
-    const validMimes = ["image/jpeg", "image/png", "image/webp", "image/jpg", "image/gif"];
-    if (!validMimes.includes(file.type)) {
+    // Validate mime type (JPG, PNG, WebP, PDF)
+    const validMimes = [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+      "image/jpg",
+      "application/pdf",
+    ];
+    const extLower = (file.name.split(".").pop() || "").toLowerCase();
+    const validExts = ["jpg", "jpeg", "png", "webp", "pdf"];
+    if (!validMimes.includes(file.type) && !validExts.includes(extLower)) {
       return NextResponse.json(
-        { status: false, message: "Format file harus gambar (JPG, PNG, WebP)" },
+        { status: false, message: "Format file harus JPG, PNG, WebP, atau PDF." },
         { status: 400 }
       );
     }
 
-    // Max 10MB
-    if (file.size > 10 * 1024 * 1024) {
-      return NextResponse.json({ status: false, message: "Ukuran file maksimal 10MB" }, { status: 400 });
+    // Max 5MB (konsisten dengan validasi client)
+    if (file.size > 5 * 1024 * 1024) {
+      return NextResponse.json(
+        { status: false, message: "Ukuran file maksimal 5MB." },
+        { status: 400 }
+      );
     }
 
     const bytes = await file.arrayBuffer();

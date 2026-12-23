@@ -1,0 +1,381 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { getCurrentJakartaMonthYear } from "@/lib/kasConfig";
+
+const MONTH_SHORT = [
+  "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
+  "Jul", "Agu", "Sep", "Okt", "Nov", "Des",
+];
+const MONTH_FULL = [
+  "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+  "Juli", "Agustus", "September", "Oktober", "November", "Desember",
+];
+
+function formatRupiah(amount: number) {
+  return `Rp ${Number(amount || 0).toLocaleString("id-ID")}`;
+}
+
+function formatCompact(amount: number) {
+  if (amount >= 1_000_000) return `${(amount / 1_000_000).toFixed(amount % 1_000_000 === 0 ? 0 : 1)}jt`;
+  if (amount >= 1_000) return `${Math.round(amount / 1_000)}rb`;
+  return String(amount);
+}
+
+interface MonthlyKasOverviewProps {
+  tahun: number;
+  matrixData: any;
+}
+
+export default function MonthlyKasOverview({ tahun, matrixData }: MonthlyKasOverviewProps) {
+  const jakarta = getCurrentJakartaMonthYear();
+  const defaultMonth = jakarta.tahun === tahun ? jakarta.bulan : 12;
+  const [selectedMonth, setSelectedMonth] = useState<number>(defaultMonth);
+  const [hoveredMonth, setHoveredMonth] = useState<number | null>(null);
+
+  const monthlyStats = useMemo(() => {
+    const monthlyTotalsObj = matrixData?.monthlyTotals || {};
+    const monthlyPaidObj = matrixData?.monthlyPaidCounts || {};
+    const pengeluaranList: any[] = matrixData?.pengeluaranList || [];
+    const pemasukanList: any[] = matrixData?.pemasukanList || [];
+    const matrixRows: any[] = matrixData?.matrixRows || [];
+
+    const totalPengeluaranYear = Number(matrixData?.totalPengeluaran ?? 0);
+    const totalIuranYear = Number(matrixData?.grandTotalPemasukan ?? 0);
+    const totalEksYear = Number(matrixData?.totalPemasukanEksternal ?? 0);
+    const allTimeSaldo = Number(
+      matrixData?.allTimeSaldo ?? (totalIuranYear + totalEksYear - totalPengeluaranYear)
+    );
+    const openingBalanceBeforeYear =
+      allTimeSaldo - (totalIuranYear + totalEksYear - totalPengeluaranYear);
+
+    const rows = Array.from({ length: 12 }, (_, idx) => {
+      const m = idx + 1;
+      const iuranMasuk = Number(monthlyTotalsObj[m] ?? monthlyTotalsObj[String(m)] ?? 0);
+
+      const eksMasuk = pemasukanList
+        .filter((p) => {
+          const d = p?.tanggal ? new Date(p.tanggal) : null;
+          return d && !isNaN(d.getTime()) && d.getMonth() + 1 === m;
+        })
+        .reduce((sum, p) => sum + (Number(p.nominal) || 0), 0);
+
+      const pengeluaran = pengeluaranList
+        .filter((p) => {
+          const d = p?.tanggal ? new Date(p.tanggal) : null;
+          return d && !isNaN(d.getTime()) && d.getMonth() + 1 === m;
+        })
+        .reduce((sum, p) => sum + (Number(p.nominal) || 0), 0);
+
+      const totalMasuk = iuranMasuk + eksMasuk;
+
+      // Hitung anggota Lunas vs Belum (non-admin & sudah bergabung di bulan m)
+      const regularRows = matrixRows.filter((r) => !r.isAdminRole);
+      let lunasCount = 0;
+      let belumCount = 0;
+
+      if (regularRows.length > 0) {
+        for (const r of regularRows) {
+          const cell = r.months?.[m] || r.months?.[String(m)];
+          const st = typeof cell === "string" ? cell : cell?.status;
+          if (st === "diverifikasi") {
+            lunasCount += 1;
+          } else if (st === "not_joined") {
+            // tidak dihitung sebagai belum bayar
+          } else {
+            belumCount += 1;
+          }
+        }
+      } else {
+        lunasCount = Number(monthlyPaidObj[m] ?? monthlyPaidObj[String(m)] ?? 0);
+        belumCount = Math.max(0, Number(matrixData?.totalAnggota ?? 0) - lunasCount);
+      }
+
+      return {
+        bulan: m,
+        label: MONTH_SHORT[idx],
+        fullLabel: MONTH_FULL[idx],
+        pemasukan: totalMasuk,
+        iuranMasuk,
+        eksMasuk,
+        pengeluaran,
+        lunasCount,
+        belumCount,
+        saldoAkumulasi: 0,
+      };
+    });
+
+    let runningSaldo = openingBalanceBeforeYear;
+    for (const r of rows) {
+      runningSaldo += r.pemasukan - r.pengeluaran;
+      r.saldoAkumulasi = runningSaldo;
+    }
+
+    const maxBarValue = Math.max(
+      1,
+      ...rows.map((r) => Math.max(r.pemasukan, r.pengeluaran))
+    );
+
+    return { rows, maxBarValue };
+  }, [matrixData]);
+
+  const activeStat =
+    monthlyStats.rows.find((r) => r.bulan === selectedMonth) || monthlyStats.rows[0];
+  const activeTooltipStat = hoveredMonth
+    ? monthlyStats.rows.find((r) => r.bulan === hoveredMonth)
+    : null;
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 16, marginBottom: 20 }}>
+      {/* Month Selector */}
+      <div
+        style={{
+          background: "#f7f1e8",
+          border: "1px solid rgba(229, 120, 48, 0.32)",
+          borderRadius: 16,
+          padding: "14px 16px",
+          color: "#2a1f16",
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: 8,
+            marginBottom: 12,
+          }}
+        >
+          <div style={{ fontWeight: 800, fontSize: "0.92rem", color: "#9a3412", display: "flex", alignItems: "center", gap: 6 }}>
+            <i className="bx bx-calendar-check" />
+            Ringkasan Bulanan: {activeStat.fullLabel} {tahun}
+          </div>
+          <span style={{ fontSize: "0.73rem", color: "#785a46", fontWeight: 600 }}>
+            Hanya transaksi terverifikasi · Saldo akumulasi s/d {activeStat.label} {tahun}
+          </span>
+        </div>
+
+        <div
+          style={{
+            display: "flex",
+            gap: 6,
+            overflowX: "auto",
+            paddingBottom: 4,
+            scrollbarWidth: "none",
+          }}
+        >
+          {monthlyStats.rows.map((m) => {
+            const isSel = m.bulan === selectedMonth;
+            return (
+              <button
+                key={m.bulan}
+                type="button"
+                onClick={() => setSelectedMonth(m.bulan)}
+                style={{
+                  flex: "0 0 auto",
+                  padding: "6px 12px",
+                  borderRadius: 999,
+                  border: isSel ? "1px solid #c2410c" : "1px solid rgba(180, 83, 9, 0.25)",
+                  background: isSel ? "linear-gradient(135deg, #ea580c, #dc2626)" : "#ffffff",
+                  color: isSel ? "#ffffff" : "#44403c",
+                  fontSize: "0.78rem",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  minHeight: 34,
+                }}
+              >
+                {m.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* 4 Summary Cards */}
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(175px, 1fr))",
+            gap: 12,
+            marginTop: 14,
+          }}
+        >
+          <div style={{ background: "#ffffff", borderRadius: 12, padding: "14px 16px", border: "1px solid rgba(16, 185, 129, 0.35)" }}>
+            <div style={{ fontSize: "0.72rem", fontWeight: 800, color: "#047857", textTransform: "uppercase" }}>
+              Pemasukan {activeStat.label}
+            </div>
+            <div style={{ fontSize: "1.25rem", fontWeight: 900, color: "#065f46", marginTop: 4 }}>
+              {formatRupiah(activeStat.pemasukan)}
+            </div>
+            <div style={{ fontSize: "0.7rem", color: "#6b7280", marginTop: 2 }}>
+              Iuran: {formatRupiah(activeStat.iuranMasuk)}
+            </div>
+          </div>
+
+          <div style={{ background: "#ffffff", borderRadius: 12, padding: "14px 16px", border: "1px solid rgba(239, 68, 68, 0.35)" }}>
+            <div style={{ fontSize: "0.72rem", fontWeight: 800, color: "#b91c1c", textTransform: "uppercase" }}>
+              Pengeluaran {activeStat.label}
+            </div>
+            <div style={{ fontSize: "1.25rem", fontWeight: 900, color: "#991b1b", marginTop: 4 }}>
+              {formatRupiah(activeStat.pengeluaran)}
+            </div>
+            <div style={{ fontSize: "0.7rem", color: "#6b7280", marginTop: 2 }}>
+              Belanja kas terdata
+            </div>
+          </div>
+
+          <div style={{ background: "#ffffff", borderRadius: 12, padding: "14px 16px", border: "1px solid rgba(234, 88, 12, 0.4)" }}>
+            <div style={{ fontSize: "0.72rem", fontWeight: 800, color: "#c2410c", textTransform: "uppercase" }}>
+              Saldo s/d {activeStat.label}
+            </div>
+            <div style={{ fontSize: "1.25rem", fontWeight: 900, color: "#9a3412", marginTop: 4 }}>
+              {formatRupiah(activeStat.saldoAkumulasi)}
+            </div>
+            <div style={{ fontSize: "0.7rem", color: "#6b7280", marginTop: 2 }}>
+              Akumulasi sampai bulan ini
+            </div>
+          </div>
+
+          <div style={{ background: "#ffffff", borderRadius: 12, padding: "14px 16px", border: "1px solid rgba(180, 83, 9, 0.28)" }}>
+            <div style={{ fontSize: "0.72rem", fontWeight: 800, color: "#9a3412", textTransform: "uppercase" }}>
+              Lunas vs Belum ({activeStat.label})
+            </div>
+            <div style={{ fontSize: "1.2rem", fontWeight: 900, color: "#1c1917", marginTop: 4 }}>
+              <span style={{ color: "#047857" }}>{activeStat.lunasCount}</span>
+              {" / "}
+              <span style={{ color: "#dc2626" }}>{activeStat.belumCount}</span>
+            </div>
+            <div style={{ fontSize: "0.7rem", color: "#6b7280", marginTop: 2 }}>
+              Anggota Lunas vs Belum Bayar
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Bar Chart: Pemasukan vs Pengeluaran per Bulan */}
+      <div
+        style={{
+          background: "#f7f1e8",
+          border: "1px solid rgba(229, 120, 48, 0.32)",
+          borderRadius: 16,
+          padding: "16px 18px",
+          color: "#2a1f16",
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: 8,
+            marginBottom: 12,
+          }}
+        >
+          <div>
+            <div style={{ fontWeight: 800, fontSize: "0.92rem", color: "#9a3412", display: "flex", alignItems: "center", gap: 6 }}>
+              <i className="bx bx-bar-chart-alt-2" />
+              Grafik Pemasukan vs Pengeluaran ({tahun})
+            </div>
+            {activeTooltipStat && (
+              <div style={{ fontSize: "0.75rem", color: "#44403c", marginTop: 2 }}>
+                <strong>{activeTooltipStat.fullLabel} {tahun}:</strong>{" "}
+                <span style={{ color: "#047857", fontWeight: 700 }}>
+                  Masuk {formatRupiah(activeTooltipStat.pemasukan)}
+                </span>{" "}
+                ·{" "}
+                <span style={{ color: "#dc2626", fontWeight: 700 }}>
+                  Keluar {formatRupiah(activeTooltipStat.pengeluaran)}
+                </span>
+              </div>
+            )}
+          </div>
+
+          <div style={{ display: "flex", alignItems: "center", gap: 12, fontSize: "0.76rem", fontWeight: 700 }}>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 5, color: "#065f46" }}>
+              <span style={{ width: 10, height: 10, borderRadius: 3, background: "#10b981", display: "inline-block" }} />
+              Pemasukan
+            </span>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 5, color: "#991b1b" }}>
+              <span style={{ width: 10, height: 10, borderRadius: 3, background: "#ea580c", display: "inline-block" }} />
+              Pengeluaran
+            </span>
+          </div>
+        </div>
+
+        <div style={{ overflowX: "auto", paddingBottom: 4 }}>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(12, minmax(38px, 1fr))",
+              gap: 8,
+              alignItems: "end",
+              height: 185,
+              paddingTop: 22,
+              minWidth: 490,
+              borderBottom: "1.5px solid rgba(120, 90, 70, 0.25)",
+            }}
+          >
+            {monthlyStats.rows.map((r) => {
+              const incPct = Math.max(r.pemasukan > 0 ? 4 : 0, Math.round((r.pemasukan / monthlyStats.maxBarValue) * 100));
+              const expPct = Math.max(r.pengeluaran > 0 ? 4 : 0, Math.round((r.pengeluaran / monthlyStats.maxBarValue) * 100));
+              const isSelected = r.bulan === selectedMonth;
+              return (
+                <button
+                  key={r.bulan}
+                  type="button"
+                  onClick={() => setSelectedMonth(r.bulan)}
+                  onMouseEnter={() => setHoveredMonth(r.bulan)}
+                  onMouseLeave={() => setHoveredMonth(null)}
+                  title={`${r.fullLabel} ${tahun}\nPemasukan: ${formatRupiah(r.pemasukan)}\nPengeluaran: ${formatRupiah(r.pengeluaran)}`}
+                  style={{
+                    background: isSelected ? "rgba(234, 88, 12, 0.1)" : "transparent",
+                    border: "none",
+                    borderRadius: "8px 8px 0 0",
+                    padding: "4px 2px 6px",
+                    height: "100%",
+                    display: "flex",
+                    flexDirection: "column",
+                    justifyContent: "flex-end",
+                    alignItems: "center",
+                    cursor: "pointer",
+                    gap: 4,
+                  }}
+                >
+                  <div style={{ fontSize: "0.62rem", color: "#785a46", fontWeight: 700, minHeight: 14 }}>
+                    {Math.max(r.pemasukan, r.pengeluaran) > 0
+                      ? formatCompact(Math.max(r.pemasukan, r.pengeluaran))
+                      : ""}
+                  </div>
+                  <div style={{ display: "flex", alignItems: "flex-end", gap: 3, height: 120, width: "100%", justifyContent: "center" }}>
+                    <div
+                      style={{
+                        width: 11,
+                        height: `${incPct}%`,
+                        background: "#10b981",
+                        borderRadius: "4px 4px 0 0",
+                        transition: "height 0.25s ease",
+                      }}
+                    />
+                    <div
+                      style={{
+                        width: 11,
+                        height: `${expPct}%`,
+                        background: "linear-gradient(180deg, #ea580c, #dc2626)",
+                        borderRadius: "4px 4px 0 0",
+                        transition: "height 0.25s ease",
+                      }}
+                    />
+                  </div>
+                  <span style={{ fontSize: "0.72rem", fontWeight: isSelected ? 800 : 600, color: isSelected ? "#c2410c" : "#44403c" }}>
+                    {r.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

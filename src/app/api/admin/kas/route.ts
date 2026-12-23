@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidateTag, revalidatePath } from "next/cache";
 import { getAdminSessionFromReq } from "@/lib/auth";
 import { appendKasRow, updateKasStatusInSheet, deleteKasRow } from "@/lib/googleSheets";
 import { syncKasToMatrix, parsePeriodeToMonths } from "@/lib/kasMatrix";
 import { query } from "@/lib/mysql";
+import { ensureKonfirmasiKasColumns } from "@/lib/kasConfig";
 
 // ── GET: Ambil daftar seluruh konfirmasi kas ──
 export async function GET(req: NextRequest) {
@@ -12,6 +14,8 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ status: false, message: "Akses ditolak. Silakan login sebagai admin." }, { status: 401 });
     }
 
+    await ensureKonfirmasiKasColumns();
+
     const rows = (await query<any[]>(`
       SELECT 
         k.id,
@@ -19,6 +23,7 @@ export async function GET(req: NextRequest) {
         k.nominal,
         k.bukti_bayar_url,
         k.status,
+        k.alasan_tolak,
         k.created_at,
         k.verified_at,
         k.verified_by,
@@ -39,6 +44,8 @@ export async function GET(req: NextRequest) {
       nominal: r.nominal,
       buktiBayarUrl: r.bukti_bayar_url,
       status: r.status,
+      alasanTolak: r.alasan_tolak || null,
+      alasan_tolak: r.alasan_tolak || null,
       createdAt: r.created_at,
       verifiedAt: r.verified_at,
       verifiedBy: r.verified_by,
@@ -150,6 +157,10 @@ export async function POST(req: NextRequest) {
 
       await query("DELETE FROM konfirmasi_kas WHERE id = ?", [id]);
       deleteKasRow(id).catch((e) => console.error("Delete kas from sheets error:", e));
+      try {
+        revalidateTag("kas-public-summary", "max");
+        revalidatePath("/internal/iuran-kas-xv7r2q");
+      } catch {}
       return NextResponse.json({
         status: true,
         message: `Data kas #${id} berhasil dihapus dari sistem, matriks & spreadsheet.`,
@@ -170,12 +181,24 @@ export async function POST(req: NextRequest) {
     }
 
     const now = new Date();
+    const alasanTolak =
+      targetStatus === "ditolak"
+        ? String(body.alasanTolak || body.alasan_tolak || body.reason || "").trim() || null
+        : null;
+
+    await ensureKonfirmasiKasColumns();
 
     await query(
       `UPDATE konfirmasi_kas 
-       SET status = ?, verified_at = ?, verified_by = ? 
+       SET status = ?, alasan_tolak = ?, verified_at = ?, verified_by = ? 
        WHERE id = ?`,
-      [targetStatus, targetStatus === "diverifikasi" ? now : null, targetStatus === "diverifikasi" ? admin.nama : null, id]
+      [
+        targetStatus,
+        alasanTolak,
+        targetStatus === "diverifikasi" ? now : null,
+        targetStatus === "diverifikasi" ? admin.nama : null,
+        id,
+      ]
     );
 
     // Update status baris di Google Sheets tanpa duplikasi baris
@@ -203,13 +226,18 @@ export async function POST(req: NextRequest) {
         verifiedBy: admin.nama || "Admin",
       }).catch((err) => console.error("Sync kas to matrix error:", err));
 
-      // Auto-assign kupon jika anggota sekarang memenuhi syarat minimal lunas kas
+        // Auto-assign kupon jika anggota sekarang memenuhi syarat minimal lunas kas
       if (targetStatus === "diverifikasi") {
         import("@/lib/kuponHelper")
           .then(({ syncCouponsForMember }) => syncCouponsForMember(k.anggota_id))
           .catch((err) => console.error("Sync coupons on verify error:", err));
       }
     }
+
+    try {
+      revalidateTag("kas-public-summary", "max");
+      revalidatePath("/internal/iuran-kas-xv7r2q");
+    } catch {}
 
     return NextResponse.json({
       status: true,
