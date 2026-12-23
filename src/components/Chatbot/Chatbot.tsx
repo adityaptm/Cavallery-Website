@@ -158,8 +158,13 @@ export default function Chatbot() {
     }
   };
 
-  // Hide floating widget in admin pages
-  if (pathname?.startsWith("/internal/dashboard-admin-xv7r2q") || pathname?.startsWith("/admin")) {
+  // Hide floating widget in admin, kas dashboard, and internal kas pages
+  if (
+    pathname?.startsWith("/internal/dashboard-admin-xv7r2q") ||
+    pathname?.startsWith("/admin") ||
+    pathname?.startsWith("/cavallery-kas") ||
+    pathname?.startsWith("/internal/iuran-kas-xv7r2q")
+  ) {
     return null;
   }
 

@@ -72,15 +72,29 @@ export default function MonthlyKasOverview({ tahun, matrixData }: MonthlyKasOver
       const regularRows = matrixRows.filter((r) => !r.isAdminRole);
       let lunasCount = 0;
       let belumCount = 0;
+      let nonaktifCount = 0;
 
       if (regularRows.length > 0) {
         for (const r of regularRows) {
-          const cell = r.months?.[m] || r.months?.[String(m)];
-          const st = typeof cell === "string" ? cell : cell?.status;
-          if (st === "diverifikasi") {
+          const cell = r.months?.[m] ?? r.months?.[String(m)];
+          const isPaid =
+            cell === true ||
+            cell === "diverifikasi" ||
+            cell === "lunas" ||
+            (typeof cell === "object" && cell !== null && cell.status === "diverifikasi");
+          const isNotJoined =
+            cell === "not_joined" ||
+            cell === "nonaktif" ||
+            (typeof cell === "object" &&
+              cell !== null &&
+              (cell.status === "not_joined" || cell.status === "nonaktif")) ||
+            r.isAlreadyJoined === false ||
+            (typeof r.bulanMulai === "number" && m < r.bulanMulai && !isPaid);
+
+          if (isPaid) {
             lunasCount += 1;
-          } else if (st === "not_joined") {
-            // tidak dihitung sebagai belum bayar
+          } else if (isNotJoined) {
+            nonaktifCount += 1;
           } else {
             belumCount += 1;
           }
@@ -100,6 +114,7 @@ export default function MonthlyKasOverview({ tahun, matrixData }: MonthlyKasOver
         pengeluaran,
         lunasCount,
         belumCount,
+        nonaktifCount,
         saldoAkumulasi: 0,
       };
     });
@@ -245,7 +260,7 @@ export default function MonthlyKasOverview({ tahun, matrixData }: MonthlyKasOver
               <span style={{ color: "#f87171" }}>{activeStat.belumCount}</span>
             </div>
             <div style={{ fontSize: "0.7rem", color: "var(--fg-muted)", marginTop: 2 }}>
-              Anggota Lunas vs Belum Bayar
+              Lunas vs Belum · Nonaktif/Belum gabung: <strong>{activeStat.nonaktifCount}</strong>
             </div>
           </div>
         </div>

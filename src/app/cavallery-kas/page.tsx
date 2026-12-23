@@ -4,11 +4,15 @@ import { useEffect, useState, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
 import * as htmlToImage from "html-to-image";
 import styles from "./page.module.css";
+import "@/styles/kasMember.css";
 import { getMemberBadge } from "@/lib/badges";
 import RoleApplicationPanel from "@/components/kas/RoleApplicationPanel";
 import KritikSaranPanel from "@/components/kas/KritikSaranPanel";
 import PanduanSingkatAccordion from "@/components/kas/PanduanSingkatAccordion";
 import DivisiPointsCard from "@/components/kas/DivisiPointsCard";
+import DivisiFavoritPanel from "@/components/kas/DivisiFavoritPanel";
+import MemberShellHeader from "@/components/kas/MemberShellHeader";
+import MemberMobileNav from "@/components/kas/MemberMobileNav";
 import { formatWibDateTime } from "@/lib/kasShared";
 
 const PLATFORMS = ["LINE", "X (Twitter)", "Instagram", "TikTok", "Discord"];
@@ -306,6 +310,18 @@ export default function CavalleryKasPage() {
   useEffect(() => {
     setIsMounted(true);
   }, []);
+
+  // Aktifkan header khusus area member (menyembunyikan navbar publik hanya saat login di /cavallery-kas)
+  useEffect(() => {
+    if (sessionUser) {
+      document.documentElement.dataset.kasMember = "true";
+    } else {
+      delete document.documentElement.dataset.kasMember;
+    }
+    return () => {
+      delete document.documentElement.dataset.kasMember;
+    };
+  }, [sessionUser]);
   const [showKtaModal, setShowKtaModal] = useState(false);
   const [ktaCardTheme, setKtaCardTheme] = useState<"resmi" | "luxury">("resmi");
   const [ktaCardSide, setKtaCardSide] = useState<"front" | "back">("front");
@@ -2808,8 +2824,202 @@ export default function CavalleryKasPage() {
     : "9 Desember 2023";
 
   return (
-    <div className={styles.page}>
-      <div className={styles.containerDashboard}>
+    <div className="km-shell">
+      <MemberShellHeader
+        memberName={displayName}
+        onOpenKta={() => setShowKtaModal(true)}
+      />
+
+      <div className="km-layout">
+        {/* ── SIDEBAR DESKTOP & KARTU PROFIL ATAS (MOBILE) ── */}
+        <aside className="km-sidebar">
+          <div className="km-panel km-profile-card">
+            <div className="km-avatar-wrap">
+              <div
+                className="km-avatar"
+                onClick={() => setShowKtaModal(true)}
+                title="Buka KTA Digital"
+              >
+                {sessionUser.fotoProfil || sessionUser.foto_profil ? (
+                  <img
+                    src={sessionUser.fotoProfil || sessionUser.foto_profil}
+                    alt={displayName}
+                  />
+                ) : (
+                  userInitial
+                )}
+              </div>
+              <button
+                type="button"
+                className="km-avatar-edit"
+                onClick={() => avatarFileInputRef.current?.click()}
+                title="Ganti Foto Profil"
+              >
+                {uploadingUserAvatar ? (
+                  <i className="bx bx-loader-alt bx-spin" />
+                ) : (
+                  <i className="bx bx-camera" />
+                )}
+              </button>
+              <input
+                type="file"
+                ref={avatarFileInputRef}
+                hidden
+                accept="image/*"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) handleUserAvatarUpload(file);
+                }}
+              />
+            </div>
+
+            <h2 className="km-profile-name">{displayName}</h2>
+            <p className="km-profile-handle">
+              {sessionUser.idLine
+                ? `@${sessionUser.idLine}`
+                : sessionUser.kontakId || displayName}
+            </p>
+            <div
+              className="km-profile-code"
+              onClick={() => setShowKtaModal(true)}
+              title="Buka QR & KTA Digital"
+            >
+              <span>{sessionUser.noAnggota || "CAVA-0001"}</span>
+              <i className="bx bx-qr-scan" />
+            </div>
+
+            {sessionUser.type === "anggota" && (() => {
+              const bDef = getMemberBadge(sessionUser.badge);
+              return (
+                <div className="km-profile-meta">
+                  <strong style={{ color: bDef.color }}>{bDef.name}</strong>,{" "}
+                  {sessionUser.jabatan && sessionUser.jabatan !== "Anggota"
+                    ? sessionUser.jabatan
+                    : "anggota aktif"}
+                </div>
+              );
+            })()}
+
+            <div className="km-profile-meta">Sejak {formattedJoinDate}</div>
+
+            {sessionUser.type === "anggota" && (
+              <div className="km-profile-meta" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                <span>
+                  TTL:{" "}
+                  {sessionUser.tempatLahir && sessionUser.tanggalLahir
+                    ? `${sessionUser.tempatLahir}, ${formatIndoDate(sessionUser.tanggalLahir)}`
+                    : sessionUser.tanggalLahir
+                    ? formatIndoDate(sessionUser.tanggalLahir)
+                    : "belum diisi"}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingTtl(true);
+                    setShowKtaModal(true);
+                  }}
+                  style={{
+                    background: "none",
+                    border: "none",
+                    color: "var(--km-accent-text)",
+                    cursor: "pointer",
+                    padding: 2,
+                  }}
+                  title="Edit TTL"
+                >
+                  <i className="bx bx-edit-alt" />
+                </button>
+              </div>
+            )}
+
+            <button
+              type="button"
+              className="km-kta-btn km-desktop-only"
+              onClick={() => setShowKtaModal(true)}
+            >
+              <i className="bx bx-id-card" /> Buka KTA Digital
+            </button>
+          </div>
+
+          <div className="km-panel km-side-nav-card" style={{ padding: 12 }}>
+            <nav className="km-side-nav" aria-label="Menu member">
+              {[
+                { key: "bayar", label: "Kas saya", icon: "bx-wallet", active: portalTab === "bayar" || portalTab === "riwayat" },
+                { key: "kupon", label: `Reward${userKupons.length > 0 ? ` (${userKupons.length})` : ""}`, icon: "bx-gift", active: portalTab === "kupon" },
+                { key: "donasi", label: "Donasi", icon: "bx-heart", active: portalTab === "donasi" },
+                { key: "war", label: "War tiket", icon: "bx-purchase-tag", active: portalTab === "war" },
+                ...(sessionUser?.type === "anggota"
+                  ? [{ key: "daftar", label: "Daftar tim", icon: "bx-user-plus", active: portalTab === "daftar" }]
+                  : []),
+                { key: "kritik", label: "Kritik & saran", icon: "bx-message-rounded-dots", active: portalTab === "kritik" },
+                { key: "keaktifan", label: "Divisi favorit", icon: "bx-star", active: portalTab === "keaktifan" },
+              ].map((item) => (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => setPortalTab(item.key as any)}
+                  className={`km-side-link ${item.active ? "km-side-link-active" : ""}`}
+                >
+                  <i className={`bx ${item.icon}`} style={{ fontSize: "1.1rem" }} />
+                  <span>{item.label}</span>
+                </button>
+              ))}
+            </nav>
+
+            <div className="km-side-util">
+              {sessionUser?.type === "anggota" && (
+                <button
+                  type="button"
+                  className="km-util-link"
+                  onClick={() => {
+                    setPromptPinError("");
+                    setPromptPinSuccess("");
+                    setPromptPinInput("");
+                    setShowPinPromptModal(true);
+                  }}
+                >
+                  PIN login: {sessionUser.hasPin ? "aktif" : "belum diatur"}
+                </button>
+              )}
+              <button
+                type="button"
+                className="km-util-link km-util-logout"
+                onClick={handleLogout}
+              >
+                Keluar akun
+              </button>
+            </div>
+          </div>
+        </aside>
+
+        {/* ── KONTEN UTAMA ── */}
+        <main className="km-main">
+          {/* Tombol cepat mobile ke Divisi Favorit di layar Kas */}
+          {(portalTab === "bayar" || portalTab === "riwayat") && (
+            <button
+              type="button"
+              className="km-mobile-only"
+              onClick={() => setPortalTab("keaktifan")}
+              style={{
+                width: "100%",
+                padding: "11px 16px",
+                borderRadius: 14,
+                border: "1px solid var(--km-border-strong)",
+                background: "var(--km-panel-bg)",
+                color: "var(--km-accent-text)",
+                fontWeight: 800,
+                fontSize: "0.86rem",
+                cursor: "pointer",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 8,
+              }}
+            >
+              <i className="bx bxs-star" /> Nilai divisi favoritmu
+            </button>
+          )}
+
+          <div className={styles.containerDashboard} style={{ maxWidth: "100%", gap: 18 }}>
         {/* Feedback Ganti Foto Profil */}
         {avatarToast && (
           <div
@@ -3196,6 +3406,11 @@ export default function CavalleryKasPage() {
             <i className="bx bx-log-out" /> Keluar Akun
           </button>
         </div>
+
+        {/* ── PANDUAN SINGKAT CARA BAYAR & CEK KAS (SAMA SEPERTI HALAMAN INTERNAL) ── */}
+        {(portalTab === "bayar" || portalTab === "riwayat") && (
+          <PanduanSingkatAccordion />
+        )}
 
         {/* ── 1. WIDGET QUICK SUMMARY KAS KOMUNITAS (TRANSPARANSI KAS - HANYA UNTUK ANGGOTA BIASA) ── */}
         {(portalTab === "bayar" || portalTab === "riwayat") && sessionUser?.jabatan !== "Admin Fanbase" && !sessionUser?.jabatan?.toLowerCase().includes("admin") && (
@@ -3651,9 +3866,6 @@ export default function CavalleryKasPage() {
                   <strong>Konfirmasi pembayaran maksimal 1x24 jam</strong>
                 </span>
               </div>
-
-              {/* Panduan Singkat */}
-              <PanduanSingkatAccordion />
 
               {/* QRIS Container */}
               <div className={styles.qrisWrap}>
@@ -5876,15 +6088,20 @@ export default function CavalleryKasPage() {
           <KritikSaranPanel sessionUser={sessionUser} styles={styles} />
         )}
 
-        {/* ── TAB 7: NILAI KEAKTIFAN DIVISI (REALTIME POIN & BINTANG) ── */}
+        {/* ── TAB 7: DIVISI FAVORIT & NILAI KEAKTIFAN ── */}
         {portalTab === "keaktifan" && (
-          <div className={`glassCard ${styles.dashCard}`}>
-            <DivisiPointsCard
-              isAdmin={
-                sessionUser?.jabatan === "Admin Fanbase" ||
-                String(sessionUser?.jabatan || "").toLowerCase().includes("admin")
-              }
-            />
+          <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+            <div className="km-panel">
+              <DivisiFavoritPanel isAnggota={sessionUser?.type === "anggota"} />
+            </div>
+            <div className="km-panel">
+              <DivisiPointsCard
+                isAdmin={
+                  sessionUser?.jabatan === "Admin Fanbase" ||
+                  String(sessionUser?.jabatan || "").toLowerCase().includes("admin")
+                }
+              />
+            </div>
           </div>
         )}
 
@@ -6270,7 +6487,23 @@ export default function CavalleryKasPage() {
           </div>
           );
         })()}
+        </div>
+        </main>
       </div>
+
+      <MemberMobileNav
+        activeTab={portalTab}
+        isAnggota={sessionUser?.type === "anggota"}
+        hasPin={Boolean(sessionUser?.hasPin)}
+        onSelectTab={(t) => setPortalTab(t)}
+        onOpenPin={() => {
+          setPromptPinError("");
+          setPromptPinSuccess("");
+          setPromptPinInput("");
+          setShowPinPromptModal(true);
+        }}
+        onLogout={handleLogout}
+      />
 
       {/* ── MODAL POPUP VERIFIKASI ANGGOTA ── */}
       {showVerifyModal && (

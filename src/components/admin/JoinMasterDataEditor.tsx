@@ -6,6 +6,7 @@ import {
   type JoinPageMasterData,
 } from "@/lib/joinPageDefaults";
 import { OPREC_ROLE_OPTIONS } from "@/lib/oprecAdminQuestions";
+import DivisiMasterManager from "@/components/admin/DivisiMasterManager";
 
 export default function JoinMasterDataEditor({
   onToast,
@@ -317,6 +318,7 @@ export default function JoinMasterDataEditor({
       {/* 2. DIVISI & SUB-DIVISI */}
       {section === "divisions" && (
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          <DivisiMasterManager />
           {/* Enable / Disable Dropdown Divisi Oprec */}
           <div
             style={{

@@ -169,6 +169,20 @@ export default function Navbar() {
   const [lastMega, setLastMega] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [openGroup, setOpenGroup] = useState<string | null>(null);
+  const [kasMemberMode, setKasMemberMode] = useState(false);
+
+  useEffect(() => {
+    const sync = () => {
+      setKasMemberMode(document.documentElement.dataset.kasMember === "true");
+    };
+    sync();
+    const obs = new MutationObserver(sync);
+    obs.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-kas-member"],
+    });
+    return () => obs.disconnect();
+  }, []);
 
   const activeIndex = navLinks.findIndex((l) => isParentActive(l, pathname));
 
@@ -292,6 +306,10 @@ export default function Navbar() {
   const megaLink = navLinks.find((l) => isParent(l) && l.label === (mega || lastMega)) as NavParent | undefined;
 
   const triggerSplash = () => window.dispatchEvent(new Event("trigger-splash"));
+
+  if (kasMemberMode && pathname.startsWith("/cavallery-kas")) {
+    return null;
+  }
 
   return (
     <>
