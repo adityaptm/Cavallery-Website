@@ -168,7 +168,7 @@ export default function CavalleryKasPage() {
   // Logged-in Dashboard State
   const [showVerifyModal, setShowVerifyModal] = useState(false);
   const [portalTab, setPortalTab] = useState<
-    "bayar" | "riwayat" | "kupon" | "donasi" | "war" | "daftar" | "kritik"
+    "bayar" | "riwayat" | "kupon" | "donasi" | "war" | "daftar" | "kritik" | "keaktifan"
   >("bayar");
   const [initialDaftarDivisi, setInitialDaftarDivisi] = useState<string>("");
 
@@ -3177,6 +3177,14 @@ export default function CavalleryKasPage() {
               <i className="bx bx-message-rounded-dots" />
               <span>Kritik &amp; Saran</span>
             </button>
+            <button
+              type="button"
+              className={`${styles.navPillBtn} ${portalTab === "keaktifan" ? styles.navPillBtnActive : ""}`}
+              onClick={() => setPortalTab("keaktifan")}
+            >
+              <i className="bx bxs-star" />
+              <span>Nilai Keaktifan</span>
+            </button>
           </div>
 
           <button
@@ -3627,8 +3635,8 @@ export default function CavalleryKasPage() {
                   color: "var(--fg-muted)",
                   padding: "8px 14px",
                   borderRadius: 12,
-                  background: "rgba(247, 241, 232, 0.7)",
-                  border: "1px dashed rgba(229, 120, 48, 0.35)",
+                  background: "var(--surface)",
+                  border: "1px dashed var(--border-gold, rgba(229, 120, 48, 0.35))",
                 }}
               >
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
@@ -3646,11 +3654,6 @@ export default function CavalleryKasPage() {
 
               {/* Panduan Singkat */}
               <PanduanSingkatAccordion />
-
-              {/* Peringkat Poin & Bintang Divisi */}
-              <DivisiPointsCard
-                isAdmin={sessionUser?.jabatan === "Admin Fanbase"}
-              />
 
               {/* QRIS Container */}
               <div className={styles.qrisWrap}>
@@ -5871,6 +5874,18 @@ export default function CavalleryKasPage() {
         {/* ── TAB 6: KRITIK & SARAN (TERINTEGRASI TIKET ADMIN) ── */}
         {portalTab === "kritik" && (
           <KritikSaranPanel sessionUser={sessionUser} styles={styles} />
+        )}
+
+        {/* ── TAB 7: NILAI KEAKTIFAN DIVISI (REALTIME POIN & BINTANG) ── */}
+        {portalTab === "keaktifan" && (
+          <div className={`glassCard ${styles.dashCard}`}>
+            <DivisiPointsCard
+              isAdmin={
+                sessionUser?.jabatan === "Admin Fanbase" ||
+                String(sessionUser?.jabatan || "").toLowerCase().includes("admin")
+              }
+            />
+          </div>
         )}
 
         {/* ══════════════════════════════════════════════════════════════════ */}

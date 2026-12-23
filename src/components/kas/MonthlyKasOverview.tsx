@@ -69,7 +69,6 @@ export default function MonthlyKasOverview({ tahun, matrixData }: MonthlyKasOver
 
       const totalMasuk = iuranMasuk + eksMasuk;
 
-      // Hitung anggota Lunas vs Belum (non-admin & sudah bergabung di bulan m)
       const regularRows = matrixRows.filter((r) => !r.isAdminRole);
       let lunasCount = 0;
       let belumCount = 0;
@@ -130,11 +129,11 @@ export default function MonthlyKasOverview({ tahun, matrixData }: MonthlyKasOver
       {/* Month Selector */}
       <div
         style={{
-          background: "#f7f1e8",
-          border: "1px solid rgba(229, 120, 48, 0.32)",
+          background: "var(--surface)",
+          border: "1px solid var(--border-gold, rgba(229, 120, 48, 0.35))",
           borderRadius: 16,
           padding: "14px 16px",
-          color: "#2a1f16",
+          color: "var(--fg)",
         }}
       >
         <div
@@ -147,11 +146,11 @@ export default function MonthlyKasOverview({ tahun, matrixData }: MonthlyKasOver
             marginBottom: 12,
           }}
         >
-          <div style={{ fontWeight: 800, fontSize: "0.92rem", color: "#9a3412", display: "flex", alignItems: "center", gap: 6 }}>
+          <div style={{ fontWeight: 800, fontSize: "0.92rem", color: "var(--gold)", display: "flex", alignItems: "center", gap: 6 }}>
             <i className="bx bx-calendar-check" />
             Ringkasan Bulanan: {activeStat.fullLabel} {tahun}
           </div>
-          <span style={{ fontSize: "0.73rem", color: "#785a46", fontWeight: 600 }}>
+          <span style={{ fontSize: "0.73rem", color: "var(--fg-muted)", fontWeight: 600 }}>
             Hanya transaksi terverifikasi · Saldo akumulasi s/d {activeStat.label} {tahun}
           </span>
         </div>
@@ -176,9 +175,9 @@ export default function MonthlyKasOverview({ tahun, matrixData }: MonthlyKasOver
                   flex: "0 0 auto",
                   padding: "6px 12px",
                   borderRadius: 999,
-                  border: isSel ? "1px solid #c2410c" : "1px solid rgba(180, 83, 9, 0.25)",
-                  background: isSel ? "linear-gradient(135deg, #ea580c, #dc2626)" : "#ffffff",
-                  color: isSel ? "#ffffff" : "#44403c",
+                  border: isSel ? "1px solid #c2410c" : "1px solid var(--border)",
+                  background: isSel ? "linear-gradient(135deg, #ea580c, #dc2626)" : "var(--bg)",
+                  color: isSel ? "#ffffff" : "var(--fg)",
                   fontSize: "0.78rem",
                   fontWeight: 700,
                   cursor: "pointer",
@@ -200,52 +199,52 @@ export default function MonthlyKasOverview({ tahun, matrixData }: MonthlyKasOver
             marginTop: 14,
           }}
         >
-          <div style={{ background: "#ffffff", borderRadius: 12, padding: "14px 16px", border: "1px solid rgba(16, 185, 129, 0.35)" }}>
-            <div style={{ fontSize: "0.72rem", fontWeight: 800, color: "#047857", textTransform: "uppercase" }}>
+          <div style={{ background: "color-mix(in srgb, #10b981 9%, var(--surface))", borderRadius: 12, padding: "14px 16px", border: "1px solid rgba(16, 185, 129, 0.35)" }}>
+            <div style={{ fontSize: "0.72rem", fontWeight: 800, color: "#10b981", textTransform: "uppercase" }}>
               Pemasukan {activeStat.label}
             </div>
-            <div style={{ fontSize: "1.25rem", fontWeight: 900, color: "#065f46", marginTop: 4 }}>
+            <div style={{ fontSize: "1.25rem", fontWeight: 900, color: "var(--fg)", marginTop: 4 }}>
               {formatRupiah(activeStat.pemasukan)}
             </div>
-            <div style={{ fontSize: "0.7rem", color: "#6b7280", marginTop: 2 }}>
+            <div style={{ fontSize: "0.7rem", color: "var(--fg-muted)", marginTop: 2 }}>
               Iuran: {formatRupiah(activeStat.iuranMasuk)}
             </div>
           </div>
 
-          <div style={{ background: "#ffffff", borderRadius: 12, padding: "14px 16px", border: "1px solid rgba(239, 68, 68, 0.35)" }}>
-            <div style={{ fontSize: "0.72rem", fontWeight: 800, color: "#b91c1c", textTransform: "uppercase" }}>
+          <div style={{ background: "color-mix(in srgb, #ef4444 9%, var(--surface))", borderRadius: 12, padding: "14px 16px", border: "1px solid rgba(239, 68, 68, 0.35)" }}>
+            <div style={{ fontSize: "0.72rem", fontWeight: 800, color: "#f87171", textTransform: "uppercase" }}>
               Pengeluaran {activeStat.label}
             </div>
-            <div style={{ fontSize: "1.25rem", fontWeight: 900, color: "#991b1b", marginTop: 4 }}>
+            <div style={{ fontSize: "1.25rem", fontWeight: 900, color: "var(--fg)", marginTop: 4 }}>
               {formatRupiah(activeStat.pengeluaran)}
             </div>
-            <div style={{ fontSize: "0.7rem", color: "#6b7280", marginTop: 2 }}>
+            <div style={{ fontSize: "0.7rem", color: "var(--fg-muted)", marginTop: 2 }}>
               Belanja kas terdata
             </div>
           </div>
 
-          <div style={{ background: "#ffffff", borderRadius: 12, padding: "14px 16px", border: "1px solid rgba(234, 88, 12, 0.4)" }}>
-            <div style={{ fontSize: "0.72rem", fontWeight: 800, color: "#c2410c", textTransform: "uppercase" }}>
+          <div style={{ background: "color-mix(in srgb, #ea580c 10%, var(--surface))", borderRadius: 12, padding: "14px 16px", border: "1px solid rgba(234, 88, 12, 0.4)" }}>
+            <div style={{ fontSize: "0.72rem", fontWeight: 800, color: "var(--gold)", textTransform: "uppercase" }}>
               Saldo s/d {activeStat.label}
             </div>
-            <div style={{ fontSize: "1.25rem", fontWeight: 900, color: "#9a3412", marginTop: 4 }}>
+            <div style={{ fontSize: "1.25rem", fontWeight: 900, color: "var(--fg)", marginTop: 4 }}>
               {formatRupiah(activeStat.saldoAkumulasi)}
             </div>
-            <div style={{ fontSize: "0.7rem", color: "#6b7280", marginTop: 2 }}>
+            <div style={{ fontSize: "0.7rem", color: "var(--fg-muted)", marginTop: 2 }}>
               Akumulasi sampai bulan ini
             </div>
           </div>
 
-          <div style={{ background: "#ffffff", borderRadius: 12, padding: "14px 16px", border: "1px solid rgba(180, 83, 9, 0.28)" }}>
-            <div style={{ fontSize: "0.72rem", fontWeight: 800, color: "#9a3412", textTransform: "uppercase" }}>
+          <div style={{ background: "var(--bg)", borderRadius: 12, padding: "14px 16px", border: "1px solid var(--border)" }}>
+            <div style={{ fontSize: "0.72rem", fontWeight: 800, color: "var(--gold)", textTransform: "uppercase" }}>
               Lunas vs Belum ({activeStat.label})
             </div>
-            <div style={{ fontSize: "1.2rem", fontWeight: 900, color: "#1c1917", marginTop: 4 }}>
-              <span style={{ color: "#047857" }}>{activeStat.lunasCount}</span>
+            <div style={{ fontSize: "1.2rem", fontWeight: 900, color: "var(--fg)", marginTop: 4 }}>
+              <span style={{ color: "#10b981" }}>{activeStat.lunasCount}</span>
               {" / "}
-              <span style={{ color: "#dc2626" }}>{activeStat.belumCount}</span>
+              <span style={{ color: "#f87171" }}>{activeStat.belumCount}</span>
             </div>
-            <div style={{ fontSize: "0.7rem", color: "#6b7280", marginTop: 2 }}>
+            <div style={{ fontSize: "0.7rem", color: "var(--fg-muted)", marginTop: 2 }}>
               Anggota Lunas vs Belum Bayar
             </div>
           </div>
@@ -255,11 +254,11 @@ export default function MonthlyKasOverview({ tahun, matrixData }: MonthlyKasOver
       {/* Bar Chart: Pemasukan vs Pengeluaran per Bulan */}
       <div
         style={{
-          background: "#f7f1e8",
-          border: "1px solid rgba(229, 120, 48, 0.32)",
+          background: "var(--surface)",
+          border: "1px solid var(--border-gold, rgba(229, 120, 48, 0.35))",
           borderRadius: 16,
           padding: "16px 18px",
-          color: "#2a1f16",
+          color: "var(--fg)",
         }}
       >
         <div
@@ -273,18 +272,18 @@ export default function MonthlyKasOverview({ tahun, matrixData }: MonthlyKasOver
           }}
         >
           <div>
-            <div style={{ fontWeight: 800, fontSize: "0.92rem", color: "#9a3412", display: "flex", alignItems: "center", gap: 6 }}>
+            <div style={{ fontWeight: 800, fontSize: "0.92rem", color: "var(--gold)", display: "flex", alignItems: "center", gap: 6 }}>
               <i className="bx bx-bar-chart-alt-2" />
               Grafik Pemasukan vs Pengeluaran ({tahun})
             </div>
             {activeTooltipStat && (
-              <div style={{ fontSize: "0.75rem", color: "#44403c", marginTop: 2 }}>
-                <strong>{activeTooltipStat.fullLabel} {tahun}:</strong>{" "}
-                <span style={{ color: "#047857", fontWeight: 700 }}>
+              <div style={{ fontSize: "0.75rem", color: "var(--fg-muted)", marginTop: 2 }}>
+                <strong style={{ color: "var(--fg)" }}>{activeTooltipStat.fullLabel} {tahun}:</strong>{" "}
+                <span style={{ color: "#10b981", fontWeight: 700 }}>
                   Masuk {formatRupiah(activeTooltipStat.pemasukan)}
                 </span>{" "}
                 ·{" "}
-                <span style={{ color: "#dc2626", fontWeight: 700 }}>
+                <span style={{ color: "#f97316", fontWeight: 700 }}>
                   Keluar {formatRupiah(activeTooltipStat.pengeluaran)}
                 </span>
               </div>
@@ -292,12 +291,12 @@ export default function MonthlyKasOverview({ tahun, matrixData }: MonthlyKasOver
           </div>
 
           <div style={{ display: "flex", alignItems: "center", gap: 12, fontSize: "0.76rem", fontWeight: 700 }}>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 5, color: "#065f46" }}>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 5, color: "#10b981" }}>
               <span style={{ width: 10, height: 10, borderRadius: 3, background: "#10b981", display: "inline-block" }} />
               Pemasukan
             </span>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 5, color: "#991b1b" }}>
-              <span style={{ width: 10, height: 10, borderRadius: 3, background: "#ea580c", display: "inline-block" }} />
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 5, color: "#f97316" }}>
+              <span style={{ width: 10, height: 10, borderRadius: 3, background: "linear-gradient(180deg, #ea580c, #dc2626)", display: "inline-block" }} />
               Pengeluaran
             </span>
           </div>
@@ -313,7 +312,7 @@ export default function MonthlyKasOverview({ tahun, matrixData }: MonthlyKasOver
               height: 185,
               paddingTop: 22,
               minWidth: 490,
-              borderBottom: "1.5px solid rgba(120, 90, 70, 0.25)",
+              borderBottom: "1.5px solid var(--border)",
             }}
           >
             {monthlyStats.rows.map((r) => {
@@ -329,7 +328,7 @@ export default function MonthlyKasOverview({ tahun, matrixData }: MonthlyKasOver
                   onMouseLeave={() => setHoveredMonth(null)}
                   title={`${r.fullLabel} ${tahun}\nPemasukan: ${formatRupiah(r.pemasukan)}\nPengeluaran: ${formatRupiah(r.pengeluaran)}`}
                   style={{
-                    background: isSelected ? "rgba(234, 88, 12, 0.1)" : "transparent",
+                    background: isSelected ? "color-mix(in srgb, var(--cv-orange, #ea580c) 14%, transparent)" : "transparent",
                     border: "none",
                     borderRadius: "8px 8px 0 0",
                     padding: "4px 2px 6px",
@@ -342,7 +341,7 @@ export default function MonthlyKasOverview({ tahun, matrixData }: MonthlyKasOver
                     gap: 4,
                   }}
                 >
-                  <div style={{ fontSize: "0.62rem", color: "#785a46", fontWeight: 700, minHeight: 14 }}>
+                  <div style={{ fontSize: "0.62rem", color: "var(--fg-muted)", fontWeight: 700, minHeight: 14 }}>
                     {Math.max(r.pemasukan, r.pengeluaran) > 0
                       ? formatCompact(Math.max(r.pemasukan, r.pengeluaran))
                       : ""}
@@ -367,7 +366,7 @@ export default function MonthlyKasOverview({ tahun, matrixData }: MonthlyKasOver
                       }}
                     />
                   </div>
-                  <span style={{ fontSize: "0.72rem", fontWeight: isSelected ? 800 : 600, color: isSelected ? "#c2410c" : "#44403c" }}>
+                  <span style={{ fontSize: "0.72rem", fontWeight: isSelected ? 800 : 600, color: isSelected ? "var(--gold)" : "var(--fg-muted)" }}>
                     {r.label}
                   </span>
                 </button>

@@ -31,11 +31,11 @@ export default function PanduanSingkatAccordion() {
   return (
     <div
       style={{
-        background: "#f7f1e8",
-        border: "1px solid rgba(229, 120, 48, 0.35)",
+        background: "var(--surface)",
+        border: "1px solid var(--border-gold, rgba(229, 120, 48, 0.35))",
         borderRadius: 14,
         overflow: "hidden",
-        color: "#2a1f16",
+        color: "var(--fg)",
       }}
     >
       <button
@@ -51,14 +51,14 @@ export default function PanduanSingkatAccordion() {
           justifyContent: "space-between",
           alignItems: "center",
           cursor: "pointer",
-          color: "#9a3412",
+          color: "var(--gold)",
           fontWeight: 800,
           fontSize: "0.88rem",
           textAlign: "left",
         }}
       >
         <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-          <i className="bx bx-help-circle" style={{ fontSize: "1.15rem", color: "#ea580c" }} />
+          <i className="bx bx-help-circle" style={{ fontSize: "1.15rem" }} />
           Panduan Singkat Cara Bayar &amp; Cek Kas
         </span>
         <i className={`bx ${open ? "bx-chevron-up" : "bx-chevron-down"}`} style={{ fontSize: "1.25rem" }} />
@@ -67,12 +67,11 @@ export default function PanduanSingkatAccordion() {
       {open && (
         <div
           style={{
-            padding: "0 16px 14px",
-            borderTop: "1px dashed rgba(229, 120, 48, 0.3)",
+            padding: "12px 16px 14px",
+            borderTop: "1px dashed var(--border)",
             display: "flex",
             flexDirection: "column",
             gap: 10,
-            paddingTop: 12,
           }}
         >
           {GUIDE_STEPS.map((st, idx) => (
@@ -95,8 +94,8 @@ export default function PanduanSingkatAccordion() {
               >
                 {idx + 1}
               </span>
-              <div style={{ fontSize: "0.8rem", lineHeight: 1.45, color: "#44403c" }}>
-                <strong style={{ color: "#1c1917" }}>{st.title}:</strong> {st.desc}
+              <div style={{ fontSize: "0.8rem", lineHeight: 1.45, color: "var(--fg-muted)" }}>
+                <strong style={{ color: "var(--fg)" }}>{st.title}:</strong> {st.desc}
               </div>
             </div>
           ))}

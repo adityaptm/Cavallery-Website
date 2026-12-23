@@ -21,10 +21,10 @@ export default function DivisiPointsCard({ isAdmin = false }: { isAdmin?: boolea
   const [editCatatan, setEditCatatan] = useState("");
   const [saving, setSaving] = useState(false);
 
-  const loadPoints = useCallback(async () => {
-    setLoading(true);
+  const loadPoints = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
-      const res = await fetch("/api/kas/divisi-points?_t=" + Date.now());
+      const res = await fetch("/api/kas/divisi-points?_t=" + Date.now(), { cache: "no-store" });
       const json = await res.json();
       if (json.status && Array.isArray(json.data)) {
         setRows(json.data);
@@ -32,13 +32,19 @@ export default function DivisiPointsCard({ isAdmin = false }: { isAdmin?: boolea
     } catch {
       // silent fallback
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    loadPoints();
-  }, [loadPoints]);
+    loadPoints(false);
+    const interval = setInterval(() => {
+      if (editingId === null) {
+        loadPoints(true);
+      }
+    }, 15000);
+    return () => clearInterval(interval);
+  }, [loadPoints, editingId]);
 
   const handleSave = async (id: number) => {
     setSaving(true);
@@ -56,7 +62,7 @@ export default function DivisiPointsCard({ isAdmin = false }: { isAdmin?: boolea
       const json = await res.json();
       if (json.status) {
         setEditingId(null);
-        await loadPoints();
+        await loadPoints(true);
       } else {
         alert(json.message || "Gagal menyimpan nilai divisi.");
       }
@@ -79,86 +85,116 @@ export default function DivisiPointsCard({ isAdmin = false }: { isAdmin?: boolea
   };
 
   return (
-    <div
-      style={{
-        background: "#f7f1e8",
-        border: "1px solid rgba(229, 120, 48, 0.35)",
-        borderRadius: 16,
-        padding: "16px 18px",
-        color: "#2a1f16",
-      }}
-    >
+    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       <div
         style={{
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
           flexWrap: "wrap",
-          gap: 8,
-          marginBottom: 14,
+          gap: 10,
         }}
       >
         <div>
-          <div style={{ fontWeight: 800, fontSize: "0.96rem", color: "#9a3412", display: "flex", alignItems: "center", gap: 6 }}>
-            <i className="bx bxs-trophy" style={{ color: "#ea580c" }} />
-            Peringkat Poin &amp; Bintang Divisi Cavallery
-          </div>
-          <div style={{ fontSize: "0.74rem", color: "#785a46", marginTop: 2 }}>
-            Apresiasi keaktifan &amp; kontribusi 8 divisi pengurus (Poin + Rating Bintang 1–5).
-          </div>
+          <h2 style={{ margin: 0, fontWeight: 800, fontSize: "1.15rem", color: "var(--gold)", display: "flex", alignItems: "center", gap: 8 }}>
+            <i className="bx bxs-trophy" />
+            Nilai Keaktifan Divisi Cavallery
+          </h2>
+          <p style={{ margin: "4px 0 0", fontSize: "0.8rem", color: "var(--fg-muted)" }}>
+            Peringkat poin &amp; rating bintang (1–5) keaktifan 8 divisi pengurus — diperbarui realtime dari database.
+          </p>
+        </div>
+
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <span
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 6,
+              padding: "4px 10px",
+              borderRadius: 999,
+              fontSize: "0.72rem",
+              fontWeight: 700,
+              color: "#10b981",
+              background: "rgba(16, 185, 129, 0.12)",
+              border: "1px solid rgba(16, 185, 129, 0.35)",
+            }}
+          >
+            <span style={{ width: 7, height: 7, borderRadius: "50%", background: "#10b981" }} />
+            Realtime
+          </span>
+          <button
+            type="button"
+            onClick={() => loadPoints(false)}
+            style={{
+              padding: "5px 11px",
+              borderRadius: 8,
+              border: "1px solid var(--border)",
+              background: "var(--bg)",
+              color: "var(--fg)",
+              fontSize: "0.76rem",
+              fontWeight: 700,
+              cursor: "pointer",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 4,
+            }}
+          >
+            <i className="bx bx-refresh" /> Refresh
+          </button>
         </div>
       </div>
 
       {loading ? (
-        <div style={{ padding: "20px 0", textAlign: "center", color: "#ea580c", fontSize: "0.85rem" }}>
-          <i className="bx bx-loader-alt bx-spin" /> Memuat peringkat divisi...
+        <div style={{ padding: "28px 0", textAlign: "center", color: "var(--gold)", fontSize: "0.88rem" }}>
+          <i className="bx bx-loader-alt bx-spin" style={{ fontSize: "1.4rem" }} />
+          <p style={{ margin: "6px 0 0" }}>Memuat peringkat divisi...</p>
         </div>
       ) : (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))", gap: 10 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))", gap: 12 }}>
           {rows.map((row, idx) => {
             const isEditing = editingId === row.id;
             const rankColor =
-              idx === 0 ? "#d97706" : idx === 1 ? "#64748b" : idx === 2 ? "#b45309" : "#785a46";
+              idx === 0 ? "#d97706" : idx === 1 ? "#64748b" : idx === 2 ? "#b45309" : "var(--fg-muted)";
 
             return (
               <div
                 key={row.id}
                 style={{
-                  background: "#ffffff",
-                  border: idx === 0 && row.points > 0 ? "1.5px solid #ea580c" : "1px solid rgba(180, 83, 9, 0.2)",
-                  borderRadius: 12,
-                  padding: "12px 14px",
+                  background: "var(--bg)",
+                  border: idx === 0 && row.points > 0 ? "1.5px solid var(--gold)" : "1px solid var(--border)",
+                  borderRadius: 14,
+                  padding: "14px 16px",
                   display: "flex",
                   flexDirection: "column",
-                  gap: 6,
+                  gap: 8,
                 }}
               >
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                      <span
-                        style={{
-                          fontSize: "0.7rem",
-                          fontWeight: 900,
-                          color: "#ffffff",
-                          background: rankColor,
-                          padding: "2px 7px",
-                          borderRadius: 999,
-                        }}
-                      >
-                        #{idx + 1}
-                      </span>
-                      <span style={{ fontWeight: 800, fontSize: "0.86rem", color: "#1c1917" }}>
-                        {row.nama_divisi}
-                      </span>
-                    </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 7, minWidth: 0 }}>
+                    <span
+                      style={{
+                        fontSize: "0.7rem",
+                        fontWeight: 900,
+                        color: "#ffffff",
+                        background: rankColor,
+                        padding: "2px 8px",
+                        borderRadius: 999,
+                        flexShrink: 0,
+                      }}
+                    >
+                      #{idx + 1}
+                    </span>
+                    <span style={{ fontWeight: 800, fontSize: "0.88rem", color: "var(--fg)" }}>
+                      {row.nama_divisi}
+                    </span>
                   </div>
                   <span
                     style={{
                       fontSize: "0.78rem",
                       fontWeight: 900,
-                      color: "#c2410c",
-                      background: "rgba(234, 88, 12, 0.12)",
+                      color: "var(--gold)",
+                      background: "color-mix(in srgb, #ea580c 14%, transparent)",
                       padding: "2px 8px",
                       borderRadius: 8,
                       whiteSpace: "nowrap",
@@ -170,13 +206,13 @@ export default function DivisiPointsCard({ isAdmin = false }: { isAdmin?: boolea
 
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
                   {renderStars(row.stars)}
-                  <span style={{ fontSize: "0.72rem", color: "#785a46", fontWeight: 700 }}>
+                  <span style={{ fontSize: "0.74rem", color: "var(--fg-muted)", fontWeight: 700 }}>
                     {Number(row.stars || 0).toFixed(1)} / 5.0
                   </span>
                 </div>
 
                 {row.catatan && !isEditing && (
-                  <div style={{ fontSize: "0.73rem", color: "#57534e", lineHeight: 1.4 }}>
+                  <div style={{ fontSize: "0.75rem", color: "var(--fg-muted)", lineHeight: 1.4 }}>
                     {row.catatan}
                   </div>
                 )}
@@ -192,13 +228,13 @@ export default function DivisiPointsCard({ isAdmin = false }: { isAdmin?: boolea
                     }}
                     style={{
                       alignSelf: "flex-start",
-                      marginTop: 4,
-                      padding: "4px 10px",
-                      borderRadius: 7,
-                      border: "1px solid rgba(234, 88, 12, 0.4)",
-                      background: "rgba(234, 88, 12, 0.08)",
-                      color: "#c2410c",
-                      fontSize: "0.72rem",
+                      marginTop: 2,
+                      padding: "5px 12px",
+                      borderRadius: 8,
+                      border: "1px solid var(--border-gold, rgba(234, 88, 12, 0.45))",
+                      background: "color-mix(in srgb, #ea580c 12%, transparent)",
+                      color: "var(--gold)",
+                      fontSize: "0.74rem",
                       fontWeight: 700,
                       cursor: "pointer",
                     }}
@@ -216,7 +252,14 @@ export default function DivisiPointsCard({ isAdmin = false }: { isAdmin?: boolea
                         value={editPoints}
                         onChange={(e) => setEditPoints(Number(e.target.value))}
                         placeholder="Poin"
-                        style={{ padding: "5px 8px", borderRadius: 6, border: "1px solid #d6d3d1", fontSize: "0.78rem" }}
+                        style={{
+                          padding: "6px 8px",
+                          borderRadius: 6,
+                          border: "1px solid var(--border)",
+                          background: "var(--surface)",
+                          color: "var(--fg)",
+                          fontSize: "0.78rem",
+                        }}
                       />
                       <input
                         type="number"
@@ -226,7 +269,14 @@ export default function DivisiPointsCard({ isAdmin = false }: { isAdmin?: boolea
                         value={editStars}
                         onChange={(e) => setEditStars(Number(e.target.value))}
                         placeholder="Bintang (0-5)"
-                        style={{ padding: "5px 8px", borderRadius: 6, border: "1px solid #d6d3d1", fontSize: "0.78rem" }}
+                        style={{
+                          padding: "6px 8px",
+                          borderRadius: 6,
+                          border: "1px solid var(--border)",
+                          background: "var(--surface)",
+                          color: "var(--fg)",
+                          fontSize: "0.78rem",
+                        }}
                       />
                     </div>
                     <input
@@ -234,7 +284,14 @@ export default function DivisiPointsCard({ isAdmin = false }: { isAdmin?: boolea
                       value={editCatatan}
                       onChange={(e) => setEditCatatan(e.target.value)}
                       placeholder="Catatan singkat (opsional)"
-                      style={{ padding: "5px 8px", borderRadius: 6, border: "1px solid #d6d3d1", fontSize: "0.78rem" }}
+                      style={{
+                        padding: "6px 8px",
+                        borderRadius: 6,
+                        border: "1px solid var(--border)",
+                        background: "var(--surface)",
+                        color: "var(--fg)",
+                        fontSize: "0.78rem",
+                      }}
                     />
                     <div style={{ display: "flex", gap: 6 }}>
                       <button
@@ -242,7 +299,7 @@ export default function DivisiPointsCard({ isAdmin = false }: { isAdmin?: boolea
                         disabled={saving}
                         onClick={() => handleSave(row.id)}
                         style={{
-                          padding: "5px 10px",
+                          padding: "5px 12px",
                           borderRadius: 6,
                           border: "none",
                           background: "linear-gradient(135deg, #ea580c, #dc2626)",
@@ -258,11 +315,11 @@ export default function DivisiPointsCard({ isAdmin = false }: { isAdmin?: boolea
                         type="button"
                         onClick={() => setEditingId(null)}
                         style={{
-                          padding: "5px 10px",
+                          padding: "5px 12px",
                           borderRadius: 6,
-                          border: "1px solid #d6d3d1",
-                          background: "#fff",
-                          color: "#57534e",
+                          border: "1px solid var(--border)",
+                          background: "transparent",
+                          color: "var(--fg-muted)",
                           fontSize: "0.74rem",
                           fontWeight: 600,
                           cursor: "pointer",

@@ -5,7 +5,6 @@ import styles from "@/app/internal/dashboard-admin-xv7r2q/keanggotaan/page.modul
 import ThemeToggle from "@/components/ThemeToggle";
 import MonthlyKasOverview from "@/components/kas/MonthlyKasOverview";
 import PanduanSingkatAccordion from "@/components/kas/PanduanSingkatAccordion";
-import DivisiPointsCard from "@/components/kas/DivisiPointsCard";
 
 function normalizeProofUrl(url?: string | null): string {
   if (!url) return "";
@@ -194,9 +193,6 @@ export default function PublicKasMatrixPage() {
             <MonthlyKasOverview tahun={tahun} matrixData={matrixData} />
             <div style={{ marginBottom: 20 }}>
               <PanduanSingkatAccordion />
-            </div>
-            <div style={{ marginBottom: 20 }}>
-              <DivisiPointsCard isAdmin={false} />
             </div>
           </>
         )}
