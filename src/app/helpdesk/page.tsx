@@ -596,7 +596,7 @@ export default function HelpdeskPage() {
                         {sb.label}
                       </span>
                     </div>
-                    <div style={{ fontSize: "0.85rem", color: "var(--fg, #f5efe6)", whiteSpace: "pre-wrap" }}>
+                    <div style={{ fontSize: "0.85rem", color: "var(--fg, #f5efe6)", whiteSpace: "pre-wrap" }} data-i18n-skip="">
                       {t.pesan}
                     </div>
                     {t.image_url && (

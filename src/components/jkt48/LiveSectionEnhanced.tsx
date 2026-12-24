@@ -283,7 +283,7 @@ export default function LiveSectionEnhanced() {
                 </div>
               ) : (
                 comments.map((c, idx) => (
-                  <div key={c.id || idx} className={styles.commentBubble}>
+                  <div key={c.id || idx} className={styles.commentBubble} data-i18n-skip="">
                     <div className={styles.commentUser}>{c.name || c.username || "Fans"}</div>
                     <div className={styles.commentText}>{c.comment}</div>
                   </div>

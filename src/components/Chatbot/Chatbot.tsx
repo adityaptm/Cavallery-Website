@@ -233,7 +233,7 @@ export default function Chatbot() {
                     msg.sender === "user" ? styles.user : styles.bot
                   }`}
                 >
-                  <div>{msg.text}</div>
+                  <div data-i18n-skip={msg.sender === "user" ? "" : undefined}>{msg.text}</div>
                   {msg.videoUrl && (
                     <div className={styles.msgVideoContainer}>
                       <video

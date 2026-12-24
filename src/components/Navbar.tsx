@@ -6,9 +6,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import styles from "./Navbar.module.css";
 import KnightSvg from "./chess/KnightSvg";
 import ThemeToggle from "./ThemeToggle";
+import LanguageSwitch, { LanguageRow } from "./LanguageSwitch";
 import { SOCIAL_LINKS } from "./chess/SocialIcons";
 import { gsap, useGSAP, prefersReducedMotion } from "@/lib/gsap";
 import { useHeaderScroll } from "@/hooks/useHeaderScroll";
+import { useI18nState } from "@/i18n/store";
 
 interface NavChild {
   href: string;
@@ -155,6 +157,7 @@ function flatChildren(link: NavParent): NavChild[] {
 
 export default function Navbar() {
   const pathname = usePathname() || "/";
+  const { lang } = useI18nState();
   const isAdmin = pathname.startsWith("/admin") || pathname.startsWith("/internal/dashboard-admin-xv7r2q");
 
   const headerRef = useRef<HTMLElement | null>(null);
@@ -266,7 +269,7 @@ export default function Navbar() {
     const id = requestAnimationFrame(() => jumpTo(activeIndex, true));
     const onResize = () => jumpTo(knightIndex.current >= 0 ? knightIndex.current : activeIndex, true);
     window.addEventListener("resize", onResize);
-    // Re-measure once fonts are ready (label widths change)
+    // Re-measure once fonts are ready (label widths change; same for the language)
     if (typeof document !== "undefined" && "fonts" in document) {
       document.fonts.ready.then(() => jumpTo(activeIndex, true)).catch(() => {});
     }
@@ -274,7 +277,7 @@ export default function Navbar() {
       cancelAnimationFrame(id);
       window.removeEventListener("resize", onResize);
     };
-  }, [activeIndex, isAdmin, jumpTo]);
+  }, [activeIndex, isAdmin, jumpTo, lang]);
 
   // ── Mega-menu hover intent ─────────────────────────────────────────
   const openMega = (label: string | null) => {
@@ -390,7 +393,8 @@ export default function Navbar() {
             </span>
           </nav>
 
-          <div className={styles.tools}>
+          <div className={styles.tools} onMouseEnter={() => openMega(null)}>
+            <LanguageSwitch />
             <ThemeToggle />
 
             {/* Custom mobile toggle: a 2×2 board that turns into a cross */}
@@ -485,6 +489,8 @@ export default function Navbar() {
         aria-hidden={menuOpen ? undefined : true}
         data-motion
       >
+        <LanguageRow visible={menuOpen} />
+
         <nav className={styles.ovNav} aria-label="Menu seluler">
           <ul className={styles.ovList}>
             {navLinks.map((link, i) => {

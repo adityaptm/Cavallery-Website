@@ -402,7 +402,7 @@ export default function TwoShotPage() {
                   {/* Polaroid Body: Name, Social, and Sticky Memo */}
                   <div className={styles.polaroidBody}>
                     <div className={styles.polaroidHeader}>
-                      <div className={styles.fansName}>
+                      <div className={styles.fansName} data-i18n-skip="">
                         {item.user_name}
                       </div>
                       {item.user_social && (
@@ -412,7 +412,7 @@ export default function TwoShotPage() {
 
                     {/* Yellow Sticky Note Memo for Message */}
                     {item.message && (
-                      <div className={styles.stickyMemo}>
+                      <div className={styles.stickyMemo} data-i18n-skip="">
                         "{item.message}"
                       </div>
                     )}

@@ -280,7 +280,7 @@ export default function JournalSection() {
                       {/* Note Header: Author, Handle & Date */}
                       <div className={styles.noteHeader}>
                         <div className={styles.authorGroup}>
-                          <h4 className={styles.authorName}>{m.name}</h4>
+                          <h4 className={styles.authorName} data-i18n-skip="">{m.name}</h4>
                           {m.handle && <span className={styles.authorHandle}>{m.handle}</span>}
                         </div>
                         <div className={styles.noteDate}>{m.date}</div>
@@ -289,7 +289,7 @@ export default function JournalSection() {
                       {/* Note Message Body */}
                       <div className={styles.noteBody}>
                         <p className={styles.noteText}>
-                          {displayMsg}
+                          <span data-i18n-skip="">{displayMsg}</span>
                           {isLongMsg && (
                             <span
                               className={styles.readMoreBtn}
@@ -416,7 +416,7 @@ export default function JournalSection() {
 
             <div className={styles.noteHeader}>
               <div className={styles.authorGroup}>
-                <h3 className={styles.authorName} style={{ fontSize: "1.4rem" }}>
+                <h3 className={styles.authorName} style={{ fontSize: "1.4rem" }} data-i18n-skip="">
                   {modalData.name}
                 </h3>
                 {modalData.handle && (
@@ -429,7 +429,7 @@ export default function JournalSection() {
             </div>
 
             <div className={styles.modalBody}>
-              <p className={styles.modalText}>"{modalData.msg}"</p>
+              <p className={styles.modalText} data-i18n-skip="">"{modalData.msg}"</p>
             </div>
 
             {modalData.spotify_url && (

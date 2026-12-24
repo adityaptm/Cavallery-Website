@@ -1,0 +1,35 @@
+/* Tahan teks sampai terjemahannya terpasang supaya tidak terlihat berganti
+   bahasa. Kalau kamus lambat atau gagal, teks asli muncul sendiri. */
+html[data-lang-pending] body > :is(header, main, footer) {
+  animation: cv-lang-hold 1.2s step-end both;
+}
+
+@keyframes cv-lang-hold {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Aksara Jepang selebar satu em penuh: judul diperkecil dan diberi jarak baris. */
+html[lang="ja"] {
+  --cv-font-display: "Anton", "Dela Gothic One", "Hiragino Kaku Gothic StdN", sans-serif;
+  --cv-font-body: "Plus Jakarta Sans", "Noto Sans JP", "Hiragino Sans", "Yu Gothic UI", system-ui, sans-serif;
+  --cv-fs-mega: clamp(2.4rem, 8vw, 8rem);
+  --cv-fs-h1: clamp(2.1rem, 5.6vw, 5.2rem);
+  --cv-fs-h2: clamp(1.9rem, 4.2vw, 3.7rem);
+  --cv-tracking-label: 0.08em;
+  line-break: strict;
+  overflow-wrap: break-word;
+}
+
+/* Judul dan label tombol putus di batas frasa, bukan di tengah kata. */
+html[lang="ja"] :is(h1, h2, h3, h4, .cv-display, button, th, label) {
+  word-break: auto-phrase;
+}
+
+html[lang="ja"] :is(h1, h2, h3, h4, .cv-display) {
+  text-wrap: balance;
+}
+
+html[lang="ja"] .cv-display {
+  line-height: 1.12;
+}

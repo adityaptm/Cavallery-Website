@@ -78,6 +78,22 @@ Dibangun menggunakan **Next.js (App Router)**, **React 19**, **TypeScript**, dan
 
 ---
 
+## 🌏 Bahasa (IDN / ENG / JPN)
+
+Teks di komponen tetap ditulis dalam Bahasa Indonesia. Terjemahannya ada di `src/i18n/dict/*.ts`:
+
+```ts
+"Teks Indonesia persis seperti di halaman": ["English", "日本語"],
+"Sisa {0#} hari": ["{0} days left", "残り{0}日"], // {0#} = angka, {0} = teks apa saja
+```
+
+- Teks yang belum ada di kamus tampil apa adanya dalam Bahasa Indonesia, jadi menambah konten baru tidak merusak halaman.
+- Bahasa awal mengikuti pilihan terakhir pengunjung, lalu bahasa browser dan zona waktunya.
+- Tambahkan `data-i18n-skip=""` pada elemen yang isinya ditulis pengunjung (nama, ucapan, komentar).
+- Dashboard pengurus dan portal kas tidak diterjemahkan. Daftarnya ada di `UNTRANSLATED` (`src/i18n/config.ts`).
+
+---
+
 ## 📋 Fitur Integrasi JKT48 Connect
 
 1. **Jadwal Show Theater Khusus Erine (`/schedule`):**

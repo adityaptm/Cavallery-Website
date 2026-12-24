@@ -738,6 +738,21 @@
   .overlay { display: none; }
 }
 
+/* Narrow desktops: tighten the links so the language and theme buttons still fit */
+@media (min-width: 1100px) and (max-width: 1365.98px) {
+  .bar { gap: 16px; }
+  .link { padding: 10px 9px; }
+}
+
+@media (min-width: 1100px) and (max-width: 1239.98px) {
+  .link { padding: 10px 7px; letter-spacing: 0.05em; }
+}
+
+@media (min-width: 1100px) and (max-width: 1179.98px) {
+  .brandRule,
+  .brandSub { display: none; }
+}
+
 @media (max-width: 1099.98px) {
   .header[data-compact="true"] .brandSub {
     opacity: 0;
