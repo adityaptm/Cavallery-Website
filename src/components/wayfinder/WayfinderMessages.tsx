@@ -281,14 +281,14 @@ export default function WayfinderMessages() {
 
                       {/* Card Header: Author & Date */}
                       <div className={styles.noteHeader}>
-                        <h4 className={styles.authorName}>{m.name}</h4>
+                        <h4 className={styles.authorName} data-i18n-skip="">{m.name}</h4>
                         <span className={styles.noteDate}>{m.date}</span>
                       </div>
 
                       {/* Card Body */}
                       <div className={styles.noteBody}>
                         <p className={styles.noteText}>
-                          &ldquo;{displayMsg}&rdquo;
+                          <span data-i18n-skip="">&ldquo;{displayMsg}&rdquo;</span>
                           {isLongMsg && (
                             <span
                               className={styles.readMoreBtn}
@@ -350,11 +350,11 @@ export default function WayfinderMessages() {
             </button>
             <div className={styles.modalHeader}>
               <span className={styles.modalBadge}>#ErineTheWayfinder</span>
-              <h3 className={styles.modalName}>{modalData.name}</h3>
+              <h3 className={styles.modalName} data-i18n-skip="">{modalData.name}</h3>
               <div className={styles.modalDate}>{modalData.date}</div>
             </div>
             <div className={styles.modalBody}>
-              <p className={styles.modalMsg}>&ldquo;{modalData.msg}&rdquo;</p>
+              <p className={styles.modalMsg} data-i18n-skip="">&ldquo;{modalData.msg}&rdquo;</p>
             </div>
           </div>
         </div>

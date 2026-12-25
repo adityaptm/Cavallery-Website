@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "@/styles/tokens.css";
+import "@/i18n/i18n.css";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import SplashScreen from "@/components/SplashScreen";
@@ -9,6 +10,8 @@ import ScrollRevealProvider from "@/components/ScrollRevealProvider";
 import PassionFireBackground from "@/components/PassionFireBackground";
 import MobileInstallPrompt from "@/components/MobileInstallPrompt";
 import SoftLocationPrompt from "@/components/SoftLocationPrompt";
+import LanguageRuntime from "@/i18n/LanguageRuntime";
+import { LANG_BOOT_SCRIPT } from "@/i18n/config";
 
 export const viewport: Viewport = {
   themeColor: "#0a0a0a",
@@ -67,6 +70,8 @@ export default function RootLayout({
             __html: `(function(){try{var t=localStorage.getItem("theme");var d=t?t==="dark":!window.matchMedia("(prefers-color-scheme: light)").matches;var r=document.documentElement;r.classList.toggle("dark",d);r.setAttribute("data-theme",d?"dark":"light");}catch(e){}})();`,
           }}
         />
+        {/* Pick the visitor's language before first paint (saved choice, else browser) */}
+        <script dangerouslySetInnerHTML={{ __html: LANG_BOOT_SCRIPT }} />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -87,6 +92,7 @@ export default function RootLayout({
         />
       </head>
       <body suppressHydrationWarning>
+        <LanguageRuntime />
         <PassionFireBackground />
         <SplashScreen />
         <ScrollRevealProvider />

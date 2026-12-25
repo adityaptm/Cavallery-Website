@@ -615,7 +615,7 @@ export default function AboutErineSection() {
           <div className={styles.headerSection} data-reveal="up">
             <ChessEyebrow square="a1" label="Profil · Gen 12 · Team Passion" />
             <div className={styles.titleBox}>
-              <h1 className={styles.wikiName}>Erine</h1>
+              <h1 className={styles.wikiName} data-i18n-skip="">Erine</h1>
               <a
                href="https://www.idn.app/jkt48_erine"
   target="_blank"

@@ -313,6 +313,7 @@ export default function PublicKtaCard({
                   lineHeight: 1.25,
                   textShadow: "0 0 12px rgba(212, 175, 55, 0.3)",
                 }}
+                data-i18n-skip=""
               >
                 {shortName}
               </div>

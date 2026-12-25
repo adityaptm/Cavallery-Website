@@ -335,7 +335,7 @@ function NomorAnggotaContent() {
 
                         {/* Nama Anggota */}
                         <td className="px-5 py-4">
-                          <div className="font-medium text-slate-200 group-hover:text-white transition-colors">
+                          <div className="font-medium text-slate-200 group-hover:text-white transition-colors" data-i18n-skip="">
                             {m.nama}
                           </div>
                         </td>

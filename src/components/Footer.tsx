@@ -9,6 +9,7 @@ import EmberField from "./chess/EmberField";
 import FlameLayer from "./chess/FlameLayer";
 import { SOCIAL_LINKS } from "./chess/SocialIcons";
 import { gsap, useGSAP, MQ, prefersReducedMotion } from "@/lib/gsap";
+import { useI18nState } from "@/i18n/store";
 
 interface FooterLink {
   label: string;
@@ -66,7 +67,12 @@ const COLUMNS: FooterCol[] = [
   },
 ];
 
-const GIANT = ["Hadir", "dengan", "seribu", "kejutan,", "Checkmate!"];
+/** Always five words: the reveal timeline is built once around these spans. */
+const GIANT = {
+  id: ["Hadir", "dengan", "seribu", "kejutan,", "Checkmate!"],
+  en: ["Here", "with a", "thousand", "surprises,", "Checkmate!"],
+  ja: ["千の", "サプライズ", "とともに", "現れる、", "Checkmate!"],
+};
 
 /**
  * Knight's Path finale on an 8×8 board (viewBox 800, square = 100):
@@ -84,6 +90,7 @@ const WAYPOINTS = [
 
 export default function Footer() {
   const pathname = usePathname();
+  const giant = GIANT[useI18nState().lang];
   const rootRef = useRef<HTMLElement | null>(null);
   const [openCol, setOpenCol] = useState<string | null>(null);
   const hidden = pathname?.startsWith("/admin") || pathname?.startsWith("/internal/dashboard-admin-xv7r2q");
@@ -262,11 +269,11 @@ export default function Footer() {
         </div>
 
         {/* Giant endgame line */}
-        <p className={`${styles.giant} cv-display`} data-giant>
-          {GIANT.map((w, i) => {
-            const isMate = i === GIANT.length - 1;
+        <p className={`${styles.giant} cv-display`} data-giant data-i18n-skip="">
+          {giant.map((w, i) => {
+            const isMate = i === giant.length - 1;
             return (
-              <Fragment key={w}>
+              <Fragment key={i}>
                 <span className={styles.gMask}>
                   <span className={`${styles.gWord} ${isMate ? styles.mate : ""}`} data-giant-word data-mate={isMate ? "" : undefined}>
                     {isMate ? (
@@ -281,7 +288,7 @@ export default function Footer() {
                     )}
                   </span>
                 </span>
-                {i < GIANT.length - 1 ? " " : null}
+                {i < giant.length - 1 ? " " : null}
               </Fragment>
             );
           })}
