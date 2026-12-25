@@ -9,6 +9,7 @@ import { getMemberBadge } from "@/lib/badges";
 import RoleApplicationPanel from "@/components/kas/RoleApplicationPanel";
 import KritikSaranPanel from "@/components/kas/KritikSaranPanel";
 import PanduanSingkatAccordion from "@/components/kas/PanduanSingkatAccordion";
+import PushNotificationButton from "@/components/kas/PushNotificationButton";
 import DivisiPointsCard from "@/components/kas/DivisiPointsCard";
 import DivisiFavoritPanel from "@/components/kas/DivisiFavoritPanel";
 import MemberShellHeader from "@/components/kas/MemberShellHeader";
@@ -3408,9 +3409,12 @@ export default function CavalleryKasPage() {
           </button>
         </div>
 
-        {/* ── PANDUAN SINGKAT CARA BAYAR & CEK KAS (SAMA SEPERTI HALAMAN INTERNAL) ── */}
+        {/* ── PANDUAN SINGKAT CARA BAYAR & CEK KAS + NOTIFIKASI PUSH ── */}
         {(portalTab === "bayar" || portalTab === "riwayat") && (
-          <PanduanSingkatAccordion />
+          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            <PushNotificationButton />
+            <PanduanSingkatAccordion />
+          </div>
         )}
 
         {/* ── 1. WIDGET QUICK SUMMARY KAS KOMUNITAS (TRANSPARANSI KAS - HANYA UNTUK ANGGOTA BIASA) ── */}

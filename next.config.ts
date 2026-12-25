@@ -9,7 +9,7 @@ const nextConfig: NextConfig = {
     ignoreBuildErrors: true,
   },
   output: "standalone",
-  serverExternalPackages: ["mysql2"],
+  serverExternalPackages: ["mysql2", "web-push"],
   experimental: {
     cpus: 1,
   },

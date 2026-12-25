@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import ThemeToggle from "@/components/ThemeToggle";
+import AdminPushTestButton from "@/components/admin/AdminPushTestButton";
 
 interface AdminSubNavProps {
   activeKey: "dashboard" | "keanggotaan" | "anggota" | "kontributor" | "kas" | "donasi" | "master-data" | "gathering" | "struktur";
@@ -69,7 +70,8 @@ export default function AdminSubNav({ activeKey, title, subtitle }: AdminSubNavP
           )}
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+          <AdminPushTestButton />
           <ThemeToggle />
           <Link
             href="/internal/dashboard-admin-xv7r2q"
