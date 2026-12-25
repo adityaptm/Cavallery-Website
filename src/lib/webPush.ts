@@ -1,5 +1,11 @@
-import webpush from "web-push";
+import * as webpushNs from "web-push";
 import { query, isMySqlConfigured } from "@/lib/mysql";
+
+// CJS/ESM interop aman untuk Next.js webpack + standalone + serverExternalPackages
+const webpush: typeof import("web-push") =
+  (webpushNs as any)?.setVapidDetails
+    ? (webpushNs as unknown as typeof import("web-push"))
+    : (webpushNs as any)?.default || (webpushNs as unknown as typeof import("web-push"));
 
 export interface PushPayload {
   title: string;
